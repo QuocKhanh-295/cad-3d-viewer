@@ -1,11 +1,48 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>CAD 3D Viewer – Thuyết trình cụm lắp trên trình duyệt</title>
+  <meta name="description" content="Biến mô hình GLB/GLTF thành bài thuyết trình 3D tương tác: phân rã, mặt cắt, chú thích chi tiết và xuất một file HTML để nộp bài.">
+  <meta name="theme-color" content="#071625">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 28 10v12L16 29 4 22V10z' fill='%230b2338' stroke='%2367d4ff' stroke-width='2'/%3E%3Cpath d='M4 10l12 7 12-7M16 17v12' fill='none' stroke='%2367d4ff' stroke-width='2'/%3E%3C/svg%3E">
+
+  <link rel="stylesheet" href="styles/fonts.css">
+  <link rel="stylesheet" href="styles/viewer.css">
+  <link rel="stylesheet" href="styles/editor.css">
+
+  <!--
+    Khoá đúng phiên bản: file HTML xuất ra cũng nhúng lại chính các module này.
+    Dòng "three.core.js" là cố ý: three.module.min.js vẫn trỏ tới bản core chưa nén (1,5 MB),
+    nên chuyển hướng sang bản nén (0,4 MB) có cùng danh sách export.
+  -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js",
+      "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.core.min.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
+      "es-module-lexer": "https://cdn.jsdelivr.net/npm/es-module-lexer@3.0.6/dist/lexer.js"
+    }
+  }
+  </script>
 </head>
 <body>
-    
+  <div id="app"></div>
+
+  <noscript>Trang này cần bật JavaScript để hiển thị mô hình 3D.</noscript>
+
+  <script type="module">
+    import { startEditor } from './src/app/editorApp.js';
+    startEditor(document.getElementById('app'));
+  </script>
+  <script>
+    // Mở trực tiếp bằng file:// thì trình duyệt chặn ES Modules → báo rõ thay vì để màn hình trống.
+    if (location.protocol === 'file:') {
+      document.getElementById('app').innerHTML =
+        '<p class="boot-error">Trang soạn thảo cần chạy qua web server. Trong VS Code, bấm chuột phải vào <b>index.html</b> rồi chọn <b>Open with Live Server</b>.</p>';
+    }
+  </script>
 </body>
 </html>
