@@ -1,16 +1,16 @@
 import { DoubleSide, Raycaster, Vector2 } from 'three';
 import { Emitter } from '../core/emitter.js';
 
-const CLICK_TOLERANCE = 6; // px, phân biệt bấm với kéo xoay
+const CLICK_TOLERANCE = 6; // px, tells a click from a rotating drag
 const SLOW_PICK_MS = 14;
 
 /**
- * Chọn chi tiết bằng chuột/cảm ứng.
- * Sự kiện: `pick` (Part hoặc null khi bấm ra ngoài), `hover` (Part hoặc null).
+ * Part selection by mouse or touch.
+ * Events: `pick` (Part, or null when clicking outside), `hover` (Part or null).
  */
 export class SelectionController extends Emitter {
   hovered = null;
-  /** Tạm khoá khi người dùng đang kéo gizmo. */
+  /** Locked while the user is dragging the gizmo. */
   suspended = false;
 
   #raycaster = new Raycaster();
@@ -82,7 +82,7 @@ export class SelectionController extends Emitter {
     );
   }
 
-  /** Dò tối đa một lần mỗi khung hình; mô hình quá nặng thì tắt hẳn để giữ thao tác xoay mượt. */
+  /** Picks at most once per frame; turned off for very heavy models to keep rotation smooth. */
   #hoverOnce() {
     if (!this.#pending || this.suspended || !this.hoverEnabled) return;
     this.#pending = false;
@@ -105,8 +105,8 @@ export class SelectionController extends Emitter {
   }
 
   /**
-   * Khi đang cắt, tia có thể xuyên qua mặt cắt đặc và chạm mặt sau của chính chi tiết đó.
-   * Xét cả hai mặt thì điểm chạm đầu tiên luôn thuộc chi tiết người dùng nhìn thấy.
+   * With a section active, a ray can pass through the filled cap and hit the back face of the same part.
+   * Testing both sides makes the first hit always belong to the part the user sees.
    */
   #forceDoubleSide() {
     const saved = new Map();

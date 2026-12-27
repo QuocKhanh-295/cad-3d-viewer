@@ -1,9 +1,9 @@
 /**
- * Các thuật toán tính hướng phân rã. Mỗi thuật toán là hàm thuần: nhận danh sách hộp bao,
- * trả về offset, không đụng tới scene. Thuật toán thông minh hơn (theo quan hệ lắp ghép,
- * phát hiện va chạm…) chỉ cần gọi `registerExplodeStrategy` là xuất hiện trong giao diện.
+ * Explode direction algorithms. Each one is a pure function: it takes bounding boxes and returns
+ * offsets without touching the scene. Smarter algorithms (mating relations, collision detection…)
+ * only need to call `registerExplodeStrategy` to appear in the UI.
  *
- * @typedef {{center: number[], half: number[]}} Block  hộp bao: tâm và nửa kích thước theo x, y, z
+ * @typedef {{center: number[], half: number[]}} Block  bounding box: center and half sizes along x, y, z
  * @typedef {{id: string, label: string, compute: (blocks: Block[], options: {gap: number, maxSpread: number}) => number[][]}} ExplodeStrategy
  */
 
@@ -30,14 +30,14 @@ function enclosing(blocks) {
   return { center: AXES.map((a) => (min[a] + max[a]) / 2), half: AXES.map((a) => (max[a] - min[a]) / 2) };
 }
 
-/** Chi tiết đứng yên làm gốc: chi tiết có hộp bao lớn nhất (thường là thân/vỏ). */
+/** The part that stays in place: the one with the largest bounding box (usually the body/housing). */
 const anchorIndex = (blocks) => blocks.reduce((best, block, i) => (volume(block) > volume(blocks[best]) ? i : best), 0);
 
 /**
- * Kéo từng chi tiết theo hướng trục đã gán cho tới khi hết chồng lấn với những chi tiết
- * đã xếp trước đó. Hai chi tiết không che nhau (bulông trên cùng một vòng chia) được đi
- * cùng một quãng, giống cách trình bày trong bản vẽ lắp.
- * @param {({axis: number, sign: 1|-1}|null)[]} directions  null = đứng yên
+ * Pulls each part along its assigned axis until it no longer overlaps the parts placed before it.
+ * Two parts that don't cover each other (bolts on the same pitch circle) travel the same distance,
+ * just like on an exploded assembly drawing.
+ * @param {({axis: number, sign: 1|-1}|null)[]} directions  null = stays in place
  */
 function separate(blocks, directions, gap) {
   const offsets = blocks.map(() => [0, 0, 0]);
@@ -89,13 +89,13 @@ function radial(blocks, { gap }) {
   return blocks.map((block) => {
     const delta = AXES.map((a) => block.center[a] - all.center[a]);
     const distance = Math.hypot(...delta);
-    if (distance < reach * 0.02) return [0, 0, 0]; // nằm đúng tâm cụm: không có hướng để đẩy
+    if (distance < reach * 0.02) return [0, 0, 0]; // exactly at the center: no direction to push in
     const travel = distance * 1.1 + gap;
     return delta.map((value) => (value / distance) * travel);
   });
 }
 
-/** Mỗi chi tiết thoát ra theo mặt gần nhất của cụm (±X, ±Y, ±Z). */
+/** Every part leaves through the nearest face of the assembly (±X, ±Y, ±Z). */
 function nearestFace(blocks, { gap }) {
   const all = enclosing(blocks);
   const anchor = anchorIndex(blocks);
@@ -112,8 +112,8 @@ function nearestFace(blocks, { gap }) {
 }
 
 /**
- * Tìm trục chung của cụm: trục mà phần lớn tâm chi tiết nằm gần sát (cụm trục – ổ lăn – puly).
- * Trả về -1 nếu cụm không có dạng đồng trục.
+ * Finds the assembly's common axis: the one that most part centers lie close to (shaft–bearing–pulley).
+ * Returns -1 when the assembly is not coaxial.
  */
 function dominantAxis(blocks) {
   if (blocks.length < 3) return -1;
@@ -134,7 +134,7 @@ function dominantAxis(blocks) {
   return best.axis;
 }
 
-/** Thu nhỏ đều nếu cụm trải ra quá xa; giữ nguyên tỉ lệ và thứ tự giữa các chi tiết. */
+/** Scales everything down evenly when the assembly spreads too far, preserving proportions and order. */
 function limitSpread(offsets, maxSpread) {
   const longest = Math.max(0, ...offsets.map((offset) => Math.hypot(...offset)));
   if (longest <= maxSpread) return offsets;
@@ -143,13 +143,13 @@ function limitSpread(offsets, maxSpread) {
 
 registerExplodeStrategy({
   id: 'auto',
-  label: 'Tự nhận dạng',
+  label: 'Automatic',
   compute(blocks, options) {
     const axis = dominantAxis(blocks);
     return axis >= 0 ? alongAxis(axis)(blocks, options) : nearestFace(blocks, options);
   },
 });
-registerExplodeStrategy({ id: 'axis-x', label: 'Dọc trục X', compute: alongAxis(0) });
-registerExplodeStrategy({ id: 'axis-y', label: 'Dọc trục Y', compute: alongAxis(1) });
-registerExplodeStrategy({ id: 'axis-z', label: 'Dọc trục Z', compute: alongAxis(2) });
-registerExplodeStrategy({ id: 'radial', label: 'Toả ra từ tâm', compute: radial });
+registerExplodeStrategy({ id: 'axis-x', label: 'Along the X axis', compute: alongAxis(0) });
+registerExplodeStrategy({ id: 'axis-y', label: 'Along the Y axis', compute: alongAxis(1) });
+registerExplodeStrategy({ id: 'axis-z', label: 'Along the Z axis', compute: alongAxis(2) });
+registerExplodeStrategy({ id: 'radial', label: 'Radial from the center', compute: radial });

@@ -12,15 +12,16 @@ import { Viewer } from '../scene/viewer.js';
 import { h, isTyping } from '../ui/dom.js';
 import { ControlDock } from '../ui/panels/controlDock.js';
 import { InfoCard } from '../ui/panels/infoCard.js';
+import { OrientationPrompt } from '../ui/panels/orientationPrompt.js';
 import { TitlePanel } from '../ui/panels/titlePanel.js';
 import { Toaster } from '../ui/panels/toast.js';
 import { ViewCluster } from '../ui/panels/viewCluster.js';
 
 /**
- * Lõi chỉ-xem: ghép scene, tính năng và panel. Đây cũng chính là phần được nhúng vào
- * file HTML xuất ra, nên tuyệt đối không import mã soạn thảo ở đây.
+ * View-only core: wires the scene, features and panels together. This is exactly what gets embedded
+ * in exported HTML files, so it must never import editor code.
  *
- * Sự kiện: `model` (đã nạp mô hình mới), `select` (Part|null), `change` (dữ liệu dự án thay đổi).
+ * Events: `model` (a new model was loaded), `select` (Part|null), `change` (project data changed).
  */
 export class ViewerApp extends Emitter {
   /** @type {import('../core/project.js').Project} */
@@ -28,9 +29,9 @@ export class ViewerApp extends Emitter {
   /** @type {Assembly} */
   assembly = null;
   selected = null;
-  /** Khi soạn hướng phân rã: giữ toàn cảnh, không để camera bám theo chi tiết đang kéo. */
+  /** While editing explode directions, keep the whole assembly in view instead of following the dragged part. */
   cameraFollows = true;
-  /** Các panel phụ (thanh công cụ soạn thảo) mà nhãn 3D phải tránh. */
+  /** Extra panels (the editor toolbar) that the 3D labels must avoid. */
   extraObstacles = [];
 
   constructor(root) {
@@ -62,6 +63,7 @@ export class ViewerApp extends Emitter {
       this.card.element,
       h('div', { class: 'bottom-bar' }, this.title.element, this.dock.element, this.views.element),
       this.toaster.element,
+      new OrientationPrompt().element,
     );
 
     this.annotations = new AnnotationLayer(this.viewer, {
@@ -82,7 +84,7 @@ export class ViewerApp extends Emitter {
       this.section.syncAppearance();
     });
     this.viewer.on('resize', ({ width }) => this.#onResize(width));
-    // CSS cần chiều cao thật của thanh điều khiển để đặt thẻ thông tin ngay phía trên trên điện thoại.
+    // The CSS needs the dock's real height to place the info card right above it on phones.
     new ResizeObserver(() => root.style.setProperty('--dock-height', `${this.dock.element.offsetHeight}px`)).observe(this.dock.element);
     window.addEventListener('keydown', (event) => this.#onKey(event));
 
@@ -92,12 +94,12 @@ export class ViewerApp extends Emitter {
   }
 
   /**
-   * Hiển thị một mô hình. `saved` là cấu hình dự án đã lưu cần áp lên mô hình.
+   * Displays a model. `saved` is the stored project configuration to apply to it.
    * @param {import('../loaders/modelLoaderAdapter.js').LoadedModel} model
-   * @returns {{matched: number, total: number}|null} kết quả khớp chi tiết khi có `saved`
+   * @returns {{matched: number, total: number}|null} how many parts matched, when `saved` is given
    */
   setModel(model, saved = null) {
-    const assembly = new Assembly(model); // ném lỗi trước khi đụng tới mô hình đang hiển thị
+    const assembly = new Assembly(model); // throws before the current model is touched
     this.#teardown();
 
     this.model = model;
@@ -130,7 +132,7 @@ export class ViewerApp extends Emitter {
     return match;
   }
 
-  /** Bản ghi chú thích của một chi tiết. */
+  /** Annotation record of a part. */
   record(part) {
     return this.project.parts[part.index];
   }
@@ -151,7 +153,7 @@ export class ViewerApp extends Emitter {
     this.select(parts[(from + direction + parts.length) % parts.length]);
   }
 
-  /** Bay tới chi tiết đang chọn, hoặc toàn cụm nếu không chọn gì. Giữ nguyên hướng nhìn. */
+  /** Flies to the selected part, or to the whole assembly when nothing is selected. Keeps the view direction. */
   frameSubject(direction = null) {
     const { rig } = this.viewer;
     const { theta, phi } = direction ?? rig.getView();
@@ -181,14 +183,14 @@ export class ViewerApp extends Emitter {
     this.dock.setLabels(visible);
   }
 
-  /** Nạp offset từ dữ liệu dự án vào cảnh. */
+  /** Applies the offsets stored in the project to the scene. */
   applyStoredOffsets() {
     for (const part of this.assembly.parts) toSceneOffset(this.record(part).explode, part.explodeOffset);
     this.explode.refresh();
     this.updateReach();
   }
 
-  /** Bán kính vùng cần vẽ, để near/far không cắt mất chi tiết đã bay ra xa. */
+  /** Radius that must stay drawable, so near/far never clip parts that have moved far out. */
   updateReach() {
     let reach = 60;
     for (const part of this.assembly.parts) reach = Math.max(reach, part.explodeOffset.length() + MODEL_SIZE);
@@ -196,7 +198,7 @@ export class ViewerApp extends Emitter {
     this.viewer.rig.refreshProjection();
   }
 
-  /** Ghi offset đang dùng trong cảnh về dữ liệu dự án. */
+  /** Writes the offsets used in the scene back to the project data. */
   storeOffsets() {
     this.#storeOffsets();
     this.emit('change');
@@ -237,7 +239,7 @@ export class ViewerApp extends Emitter {
       rig.adjust({ shift: this.selected.center(to).sub(this.selected.center(from)) });
       return;
     }
-    // Cụm giãn ra bao nhiêu thì khung hình nới bấy nhiêu, giữ mức zoom tương đối của người xem.
+    // Grow the frame as much as the assembly grows, preserving the viewer's relative zoom.
     const { theta, phi } = rig.getView();
     const before = rig.fit(this.assembly.corners(from), { theta, phi });
     const after = rig.fit(this.assembly.corners(to), { theta, phi });
@@ -261,7 +263,7 @@ export class ViewerApp extends Emitter {
     return this.#subjectView(theta, phi);
   }
 
-  /** Phần viewport bị panel che, để mô hình luôn nằm giữa vùng trống. */
+  /** Viewport area covered by panels, so the model stays centered in the free space. */
   #padding() {
     const { clientWidth: width, clientHeight: height } = this.stage;
     const compact = width < 860;
@@ -274,7 +276,7 @@ export class ViewerApp extends Emitter {
     return { top: 76, left: 48, right: cardOpen ? this.card.element.offsetWidth + 56 : 48, bottom: Math.min(bottom, height * 0.3) };
   }
 
-  /** Đổi bề ngang thì canh lại khung hình; bỏ qua đổi chiều cao vì thanh địa chỉ điện thoại ẩn/hiện liên tục. */
+  /** Reframes on width changes; height changes are ignored because mobile address bars keep showing and hiding. */
   #onResize(width) {
     if (!this.assembly || width === this.stageWidth) return;
     this.stageWidth = width;
@@ -291,7 +293,7 @@ export class ViewerApp extends Emitter {
       return;
     }
     if (isTyping(event.target)) return;
-    const onSlider = event.target instanceof HTMLInputElement; // mũi tên khi đó thuộc về thanh trượt
+    const onSlider = event.target instanceof HTMLInputElement; // arrow keys then belong to the slider
     if (this.selected && !onSlider && event.key === 'ArrowRight') this.step(1);
     else if (this.selected && !onSlider && event.key === 'ArrowLeft') this.step(-1);
     else if (event.key === 'e' || event.key === 'E') this.explode.toggle();

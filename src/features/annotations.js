@@ -3,16 +3,16 @@ import { h, svg } from '../ui/dom.js';
 
 const PILL_HEIGHT = 26;
 const GAP = 5;
-/** Hướng đặt nhãn quanh điểm neo, thử lần lượt từ gần ra xa. */
+/** Label positions around the anchor, tried from nearest to farthest. */
 const ANGLES = [-90, -55, -125, -25, -155, 0, 180, 30, 150, 60, 120, 90].map((deg) => (deg * Math.PI) / 180);
 const RADII = [30, 52, 80, 115, 155];
-/** Cụm đông chi tiết thì chỉ đặt nhãn sát chi tiết, tránh mạng đường dẫn dài chằng chịt. */
+/** Crowded assemblies only get labels close to their parts, avoiding a web of long leader lines. */
 const CROWDED = { count: 30, rings: 2 };
 const DOT_RADIUS = 11;
 
 /**
- * Nhãn 3D dạng viên thuốc bám theo chi tiết, đánh số như số vị trí trên bản vẽ lắp.
- * Nhãn tự né nhau và né các panel; nếu quá chật thì thu lại thành chấm tròn vẫn bấm được.
+ * 3D pill labels that follow the parts, numbered like item balloons on an assembly drawing.
+ * Labels avoid each other and the panels; when space runs out they shrink to a dot that is still clickable.
  */
 export class AnnotationLayer {
   visible = true;
@@ -23,7 +23,7 @@ export class AnnotationLayer {
 
   /**
    * @param {object} options
-   * @param {() => HTMLElement[]} options.obstacles  panel mà nhãn không được đè lên
+   * @param {() => HTMLElement[]} options.obstacles  panels that labels must not cover
    */
   constructor(viewer, { onPick, onHover, obstacles }) {
     this.viewer = viewer;
@@ -55,7 +55,7 @@ export class AnnotationLayer {
         onclick: () => this.onPick(part),
         onpointerenter: () => this.onHover(part),
         onpointerleave: () => this.onHover(null),
-        // Cuộn chuột trên nhãn vẫn phóng to mô hình.
+        // Scrolling over a label still zooms the model.
         onwheel: (event) => this.viewer.canvas.dispatchEvent(new WheelEvent('wheel', event)),
       }, h('span', { class: 'pill-number' }, String(part.index + 1)), text);
       const line = svg('line', { class: 'label-line' });
@@ -71,7 +71,7 @@ export class AnnotationLayer {
       const name = this.getName(label.part);
       label.text.textContent = name;
       label.pill.title = name;
-      label.width = 0; // đo lại ở lần dựng kế tiếp
+      label.width = 0; // measured again on the next layout
     }
     this.viewer.invalidate();
   }
@@ -85,7 +85,7 @@ export class AnnotationLayer {
    * @param {object} state
    * @param {Part|null} state.selected
    * @param {Part|null} state.hovered
-   * @param {HTMLElement|null} state.card  thẻ thông tin mà đường dẫn chú thích nối tới
+   * @param {HTMLElement|null} state.card  info card that the callout line connects to
    */
   setState({ selected, hovered, card }) {
     this.selected = selected;
@@ -140,7 +140,7 @@ export class AnnotationLayer {
     for (const label of active) {
       label.slot = this.#findSlot(label, occupied, width, height, centerX, centerY);
       if (!label.slot && !this.#claimDot(label, occupied)) {
-        label.show = false; // phóng to hoặc phân rã thêm thì nhãn sẽ hiện lại
+        label.show = false; // the label returns when the user zooms in or explodes further
         continue;
       }
       const goalX = label.slot?.x ?? label.ax;
@@ -164,7 +164,7 @@ export class AnnotationLayer {
     if (settling) this.viewer.invalidate();
   }
 
-  /** Chọn chỗ trống tốt nhất: gần điểm neo, hướng ra xa tâm cụm, ưu tiên giữ chỗ cũ để đỡ nhảy. */
+  /** Picks the best free slot: near the anchor, away from the center, preferring the previous slot to avoid jumping. */
   #findSlot(label, occupied, width, height, centerX, centerY) {
     const halfWidth = label.width / 2;
     const outward = Math.atan2(label.ay - centerY, label.ax - centerX);
@@ -192,7 +192,7 @@ export class AnnotationLayer {
     return best;
   }
 
-  /** Không còn chỗ cho nhãn đầy đủ: giữ một chấm số tại điểm neo nếu nó không đè lên thứ khác. */
+  /** No room for a full label: keep a numbered dot at the anchor if it doesn't cover anything else. */
   #claimDot({ ax, ay, emphasised }, occupied) {
     const rect = [ax - DOT_RADIUS, ay - DOT_RADIUS, ax + DOT_RADIUS, ay + DOT_RADIUS];
     const blocked = occupied.some((o) => rect[0] < o[2] && rect[2] > o[0] && rect[1] < o[3] && rect[3] > o[1]);
@@ -217,7 +217,7 @@ export class AnnotationLayer {
     pill.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
     pill.style.zIndex = label.emphasised ? 2 : 1;
     if (!label.slot) return;
-    // Đường dẫn dừng ở mép nhãn, không chạy xuyên dưới chữ.
+    // The leader stops at the label's edge instead of running under the text.
     const dx = -label.x, dy = -label.y;
     const t = Math.min(1, (label.width / 2) / Math.max(1e-3, Math.abs(dx)), (PILL_HEIGHT / 2) / Math.max(1e-3, Math.abs(dy)));
     line.setAttribute('x1', label.ax.toFixed(1));
@@ -227,7 +227,7 @@ export class AnnotationLayer {
     line.classList.toggle('is-faded', Boolean(this.selected) && !label.emphasised);
   }
 
-  /** Đường gióng từ thẻ thông tin tới chi tiết đang chọn. */
+  /** Callout line from the info card to the selected part. */
   #drawCallout(bounds) {
     const label = this.selected && this.#labels[this.selected.index];
     const rect = this.card?.getBoundingClientRect();

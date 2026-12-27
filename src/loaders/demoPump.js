@@ -1,9 +1,9 @@
 /**
- * Mô hình mẫu: cụm bơm nước ly tâm dẫn động đai, dựng hoàn toàn bằng mã (không cần file).
- * Trục máy trùng trục X. Phía −X là puly, phía +X là cửa hút. Đơn vị mm.
+ * Sample model: a belt-driven centrifugal pump built entirely in code (no file needed).
+ * The machine axis is the X axis. The pulley is at −X, the suction inlet at +X. Units are mm.
  *
- * Kích thước lắp ghép lấy theo bảng tiêu chuẩn thông dụng: ổ lăn 6205 (25×52×15),
- * then bằng 6×6 cho trục Ø20, rãnh đai loại A góc 34°.
+ * Mating dimensions follow common standards: 6205 bearings (25×52×15),
+ * a 6×6 parallel key for the Ø20 shaft, belt profile A with a 34° groove angle.
  */
 import { BoxGeometry, Mesh, MeshStandardMaterial, Path, SphereGeometry, TorusGeometry } from 'three';
 import {
@@ -14,29 +14,29 @@ const material = (name, color, metalness, roughness) =>
   Object.assign(new MeshStandardMaterial({ color, metalness, roughness }), { name });
 
 const MATERIALS = () => ({
-  paintedIron: material('Gang xám sơn chống gỉ', 0x943f2b, 0.05, 0.6),
-  castIron: material('Gang xám', 0x8b959e, 0.55, 0.5),
-  steel: material('Thép C45', 0xc9d2da, 0.92, 0.26),
-  bearingSteel: material('Thép ổ lăn', 0xdde4ea, 0.95, 0.16),
-  bronze: material('Đồng thanh', 0xd39a55, 0.88, 0.34),
-  brass: material('Đồng thau', 0xe0b85e, 0.88, 0.32),
-  zinc: material('Thép mạ kẽm', 0xaebac6, 0.85, 0.36),
-  carbon: material('Graphit', 0x2d343b, 0.2, 0.62),
-  ceramic: material('Gốm Al2O3', 0xe9e4d6, 0.02, 0.4),
+  paintedIron: material('Painted gray cast iron', 0x943f2b, 0.05, 0.6),
+  castIron: material('Gray cast iron', 0x8b959e, 0.55, 0.5),
+  steel: material('C45 steel', 0xc9d2da, 0.92, 0.26),
+  bearingSteel: material('Bearing steel', 0xdde4ea, 0.95, 0.16),
+  bronze: material('Bronze', 0xd39a55, 0.88, 0.34),
+  brass: material('Brass', 0xe0b85e, 0.88, 0.32),
+  zinc: material('Zinc-plated steel', 0xaebac6, 0.85, 0.36),
+  carbon: material('Graphite', 0x2d343b, 0.2, 0.62),
+  ceramic: material('Al2O3 ceramic', 0xe9e4d6, 0.02, 0.4),
 });
 
-/* ---------- Vỏ bơm: buồng xoắn có tiết diện tăng dần ---------- */
+/* ---------- Casing: volute with a growing cross-section ---------- */
 
 const VOLUTE = { inner: 62, outer: 90, wall: 8, top: 110 };
 
-/** Biên ngoài của buồng xoắn kèm ống đẩy, đi theo chiều kim đồng hồ từ đỉnh ống. */
+/** Outer contour of the volute and discharge pipe, clockwise from the top of the pipe. */
 function voluteOuterPoints() {
   const { inner, outer, wall, top } = VOLUTE;
   const growth = (outer - inner) / (Math.PI * 2);
   const radius = (angle) => inner + growth * angle + wall;
   const leftWall = inner - wall;
   let exit = 0.2;
-  while (radius(exit) * Math.cos(exit) > leftWall) exit += 0.002; // nơi vỏ xoắn gặp vách ống đẩy
+  while (radius(exit) * Math.cos(exit) > leftWall) exit += 0.002; // where the volute meets the discharge pipe wall
   const points = [[outer + wall, top], [outer + wall, 0]];
   const steps = 96;
   for (let i = 1; i <= steps; i++) {
@@ -47,7 +47,7 @@ function voluteOuterPoints() {
   return points;
 }
 
-/** Vách buồng xoắn: biên ngoài trừ đi lòng dẫn, hở ở miệng ống đẩy. */
+/** Volute wall: the outer contour minus the flow channel, open at the discharge. */
 function voluteWallShape() {
   const { inner, outer, top } = VOLUTE;
   const growth = (outer - inner) / (Math.PI * 2);
@@ -80,7 +80,7 @@ function buildCasing(m) {
   ];
 }
 
-/* ---------- Các chi tiết còn lại ---------- */
+/* ---------- Remaining parts ---------- */
 
 function buildCover(m) {
   const plate = addHoleCircle(addHole(disc(86), 28), 6, 76, 4.5, Math.PI / 6);
@@ -102,7 +102,7 @@ function buildCoverBolts(m) {
 
 function buildImpeller(m) {
   const vane = (() => {
-    const centre = (r) => -((r - 17) / 39) * 1.15; // cánh cong ngược chiều quay
+    const centre = (r) => -((r - 17) / 39) * 1.15; // backward-curved vanes
     const side = (sign) =>
       Array.from({ length: 19 }, (_, i) => {
         const r = 17 + (39 * i) / 18;
@@ -144,7 +144,7 @@ function buildShaft(m) {
 }
 
 function buildKey(m) {
-  // Trục Ø20, rãnh trục sâu 3,5 mm → đáy then nằm ở bán kính 6,5 mm.
+  // Ø20 shaft with a 3.5 mm deep keyway, so the bottom of the key sits at radius 6.5 mm.
   return [[new BoxGeometry(28, 6, 6).translate(-83.5, 9.5, 0), m.brass]];
 }
 
@@ -204,80 +204,80 @@ function buildPulley(m) {
   ];
 }
 
-/* ---------- Danh mục chi tiết: hình học + chú thích + hướng tháo (mm) ---------- */
+/* ---------- Part list: geometry + annotation + removal direction (mm) ---------- */
 
 const PARTS = [
   {
-    id: 'cover-bolts', name: 'Bulông nắp M8×20 (6 cái)', build: buildCoverBolts, explode: [500, 0, 0],
-    material: 'Thép cấp bền 8.8, mạ kẽm',
-    specs: [['Ren', 'M8 × 1,25'], ['Chiều dài thân', '20 mm'], ['Đầu lục giác', 's = 13 mm'], ['Vòng chia', 'Ø152 mm, cách đều 60°']],
-    description: 'Ép nắp hút lên vỏ bơm để giữ kín buồng bơm. Siết đối xứng theo hình sao để nắp không bị vênh.',
+    id: 'cover-bolts', name: 'Cover bolts M8×20 (6 pcs)', build: buildCoverBolts, explode: [500, 0, 0],
+    material: 'Grade 8.8 steel, zinc-plated',
+    specs: [['Thread', 'M8 × 1.25'], ['Shank length', '20 mm'], ['Hex head', '13 mm across flats'], ['Pitch circle', 'Ø152 mm, spaced 60° apart']],
+    description: 'Clamp the suction cover to the casing to keep the pump chamber sealed. Tighten in a star pattern so the cover does not warp.',
   },
   {
-    id: 'cover', name: 'Nắp hút', build: buildCover, explode: [424, 0, 0],
-    material: 'Gang xám GX 200',
-    specs: [['Đường kính ngoài', 'Ø172 mm'], ['Cửa hút', 'Ø40 mm'], ['Gờ định tâm', 'Ø131 mm']],
-    description: 'Dẫn nước vào tâm cánh bơm và đậy kín buồng xoắn. Gờ định tâm giữ khe hở đều giữa nắp và mép cánh.',
+    id: 'cover', name: 'Suction cover', build: buildCover, explode: [424, 0, 0],
+    material: 'Gray cast iron EN-GJL-200',
+    specs: [['Outer diameter', 'Ø172 mm'], ['Suction inlet', 'Ø40 mm'], ['Locating spigot', 'Ø131 mm']],
+    description: 'Guides water into the eye of the impeller and closes the volute. The locating spigot keeps an even gap between the cover and the vanes.',
   },
   {
-    id: 'impeller-nut', name: 'Đai ốc hãm cánh bơm M14', build: buildImpellerNut, explode: [394, 0, 0],
-    material: 'Đồng thau',
-    specs: [['Ren', 'M14, chiều siết ngược chiều quay'], ['Đầu lục giác', 's = 21 mm'], ['Chiều cao', '12,8 mm']],
-    description: 'Khoá cánh bơm theo phương dọc trục. Chiều ren chọn sao cho lực cản của nước có xu hướng siết chặt thêm.',
+    id: 'impeller-nut', name: 'Impeller nut M14', build: buildImpellerNut, explode: [394, 0, 0],
+    material: 'Brass',
+    specs: [['Thread', 'M14, tightens against rotation'], ['Hex size', '21 mm across flats'], ['Height', '12.8 mm']],
+    description: 'Locks the impeller axially. The thread direction is chosen so that the drag of the water tends to tighten it further.',
   },
   {
-    id: 'impeller', name: 'Cánh bơm (bánh công tác)', build: buildImpeller, explode: [374, 0, 0],
-    material: 'Đồng thanh đúc',
-    specs: [['Đường kính', 'Ø112 mm'], ['Số cánh', '6, cong ngược chiều quay'], ['Kiểu', 'Hở, một đĩa sau'], ['Lỗ lắp trục', 'Ø18 mm']],
-    description: 'Truyền cơ năng từ trục cho dòng nước. Lực ly tâm đẩy nước từ tâm ra mép cánh, tạo vùng áp thấp hút nước mới vào.',
+    id: 'impeller', name: 'Impeller', build: buildImpeller, explode: [374, 0, 0],
+    material: 'Cast bronze',
+    specs: [['Diameter', 'Ø112 mm'], ['Vanes', '6, backward-curved'], ['Type', 'Semi-open, single back shroud'], ['Shaft bore', 'Ø18 mm']],
+    description: 'Transfers mechanical energy from the shaft to the water. Centrifugal force drives water from the eye to the rim, creating a low-pressure zone that draws in more water.',
   },
   {
-    id: 'casing', name: 'Vỏ bơm (buồng xoắn)', build: buildCasing, explode: [318, 0, 0],
-    material: 'Gang xám GX 200, sơn chống gỉ',
-    specs: [['Chiều dày thành', '8 mm'], ['Bán kính xoắn', '62 → 90 mm'], ['Cửa đẩy', 'Ø28 mm']],
-    description: 'Gom nước rời cánh bơm. Tiết diện buồng xoắn tăng dần làm dòng chảy chậm lại, biến động năng thành áp suất ở cửa đẩy.',
+    id: 'casing', name: 'Pump casing (volute)', build: buildCasing, explode: [318, 0, 0],
+    material: 'Gray cast iron EN-GJL-200, painted',
+    specs: [['Wall thickness', '8 mm'], ['Volute radius', '62 → 90 mm'], ['Discharge outlet', 'Ø28 mm']],
+    description: 'Collects the water leaving the impeller. The growing cross-section of the volute slows the flow and turns kinetic energy into pressure at the outlet.',
   },
   {
-    id: 'seal', name: 'Phớt cơ khí', build: buildSeal, explode: [276, 0, 0],
-    material: 'Graphit / gốm Al₂O₃, lò xo thép',
-    specs: [['Đường kính trục', 'Ø25 mm'], ['Cặp mặt ma sát', 'Graphit – gốm'], ['Lực ép', 'Lò xo dọc trục']],
-    description: 'Ngăn nước trong buồng bơm rò theo trục sang ổ lăn. Hai mặt phẳng ma sát luôn được lò xo ép sát vào nhau.',
+    id: 'seal', name: 'Mechanical seal', build: buildSeal, explode: [276, 0, 0],
+    material: 'Graphite / Al₂O₃ ceramic, steel spring',
+    specs: [['Shaft diameter', 'Ø25 mm'], ['Seal faces', 'Graphite – ceramic'], ['Closing force', 'Axial spring']],
+    description: 'Stops water in the pump chamber from leaking along the shaft to the bearings. The spring keeps the two flat faces pressed together.',
   },
   {
-    id: 'bearing-pump', name: 'Ổ lăn 6205 (phía bơm)', build: (m) => buildBearing(m, 13), explode: [48, 0, 0],
-    material: 'Thép ổ lăn, vòng cách đồng thau',
-    specs: [['Kích thước d × D × B', '25 × 52 × 15 mm'], ['Kiểu', 'Bi đỡ một dãy'], ['Số bi', '9']],
-    description: 'Đỡ trục ở phía cánh bơm, chịu lực hướng kính và một phần lực dọc trục do áp suất nước gây ra.',
+    id: 'bearing-pump', name: 'Bearing 6205 (pump side)', build: (m) => buildBearing(m, 13), explode: [48, 0, 0],
+    material: 'Bearing steel, brass cage',
+    specs: [['Size d × D × B', '25 × 52 × 15 mm'], ['Type', 'Single-row deep groove ball bearing'], ['Balls', '9']],
+    description: 'Supports the shaft on the impeller side. Carries the radial load and part of the axial load caused by water pressure.',
   },
   {
-    id: 'shaft', name: 'Trục bậc', build: buildShaft, explode: [200, 0, 0],
-    material: 'Thép C45, tôi cải thiện',
-    specs: [['Chiều dài', '206 mm'], ['Ngõng lắp ổ lăn', 'Ø25 mm'], ['Vai trục', 'Ø32 mm'], ['Đoạn lắp puly', 'Ø20 mm, rãnh then 6 mm']],
-    description: 'Truyền mô-men xoắn từ puly đến cánh bơm. Các bậc trục định vị ổ lăn, phớt và cánh bơm theo phương dọc trục.',
+    id: 'shaft', name: 'Stepped shaft', build: buildShaft, explode: [200, 0, 0],
+    material: 'C45 steel, quenched and tempered',
+    specs: [['Length', '206 mm'], ['Bearing seats', 'Ø25 mm'], ['Shoulder', 'Ø32 mm'], ['Pulley seat', 'Ø20 mm, 6 mm keyway']],
+    description: 'Transmits torque from the pulley to the impeller. The steps locate the bearings, seal and impeller axially.',
   },
   {
-    id: 'key', name: 'Then bằng 6×6×28', build: buildKey, explode: [200, 34, 0],
-    material: 'Thép C45',
-    specs: [['Kích thước b × h × l', '6 × 6 × 28 mm'], ['Rãnh trên trục', 'sâu 3,5 mm'], ['Rãnh trên mayơ', 'sâu 2,8 mm']],
-    description: 'Truyền mô-men giữa puly và trục qua hai mặt bên. Then thường được chọn yếu hơn trục để hỏng trước, bảo vệ trục khi quá tải.',
+    id: 'key', name: 'Parallel key 6×6×28', build: buildKey, explode: [200, 34, 0],
+    material: 'C45 steel',
+    specs: [['Size b × h × l', '6 × 6 × 28 mm'], ['Shaft keyway', '3.5 mm deep'], ['Hub keyway', '2.8 mm deep']],
+    description: 'Transmits torque between the pulley and the shaft through its two side faces. Keys are usually made weaker than the shaft, so under overload the key fails first and protects it.',
   },
   {
-    id: 'housing', name: 'Gối đỡ trục', build: buildHousing, explode: [0, 0, 0],
-    material: 'Gang xám GX 200, sơn chống gỉ',
-    specs: [['Lỗ lắp ổ lăn', 'Ø52 mm (2 vị trí)'], ['Khoảng cách hai gờ chặn', '46 mm'], ['Tâm trục đến mặt đế', '95 mm']],
-    description: 'Giữ hai ổ lăn đồng tâm, nối với vỏ bơm và truyền toàn bộ tải trọng xuống bệ máy qua bốn bulông nền.',
+    id: 'housing', name: 'Bearing housing', build: buildHousing, explode: [0, 0, 0],
+    material: 'Gray cast iron EN-GJL-200, painted',
+    specs: [['Bearing bores', 'Ø52 mm (2 places)'], ['Distance between shoulders', '46 mm'], ['Shaft center to base', '95 mm']],
+    description: 'Keeps the two bearings aligned, connects to the pump casing and carries the whole load to the machine base through four foundation bolts.',
   },
   {
-    id: 'bearing-pulley', name: 'Ổ lăn 6205 (phía puly)', build: (m) => buildBearing(m, -48), explode: [-42, 0, 0],
-    material: 'Thép ổ lăn, vòng cách đồng thau',
-    specs: [['Kích thước d × D × B', '25 × 52 × 15 mm'], ['Kiểu', 'Bi đỡ một dãy'], ['Số bi', '9']],
-    description: 'Đỡ trục ở phía puly, chịu phần lớn lực căng đai theo phương hướng kính.',
+    id: 'bearing-pulley', name: 'Bearing 6205 (pulley side)', build: (m) => buildBearing(m, -48), explode: [-42, 0, 0],
+    material: 'Bearing steel, brass cage',
+    specs: [['Size d × D × B', '25 × 52 × 15 mm'], ['Type', 'Single-row deep groove ball bearing'], ['Balls', '9']],
+    description: 'Supports the shaft on the pulley side and carries most of the radial load from belt tension.',
   },
   {
-    id: 'pulley', name: 'Puly đai thang 2 rãnh', build: buildPulley, explode: [-46, 0, 0],
-    material: 'Gang xám GX 150',
-    specs: [['Loại đai', 'A, hai rãnh'], ['Đường kính tính toán', 'Ø100 mm'], ['Góc rãnh', '34°'], ['Bề rộng', '35 mm']],
-    description: 'Nhận chuyển động từ động cơ qua hai dây đai thang. Hai mặt nghiêng của rãnh tăng lực bám nhờ hiệu ứng chêm.',
+    id: 'pulley', name: 'V-belt pulley, 2 grooves', build: buildPulley, explode: [-46, 0, 0],
+    material: 'Gray cast iron EN-GJL-150',
+    specs: [['Belt profile', 'A, two grooves'], ['Pitch diameter', 'Ø100 mm'], ['Groove angle', '34°'], ['Width', '35 mm']],
+    description: 'Receives motion from the motor through two V-belts. The inclined groove walls increase grip through the wedge effect.',
   },
 ];
 
@@ -285,10 +285,10 @@ const PARTS = [
 export function buildDemoPump() {
   const materials = MATERIALS();
   return {
-    ref: { kind: 'demo', name: 'Cụm bơm nước (mẫu)', byteLength: 0, fingerprint: 'demo-pump-1' },
-    title: 'Cụm bơm nước ly tâm',
+    ref: { kind: 'demo', name: 'Water pump (sample)', byteLength: 0, fingerprint: 'demo-pump-1' },
+    title: 'Centrifugal pump assembly',
     description:
-      'Bơm một tầng cánh, dẫn động bằng puly đai thang. Bấm vào từng chi tiết để xem vật liệu, thông số và chức năng.',
+      'A single-stage pump driven by a V-belt pulley. Click any part to see its material, specifications and function.',
     bytes: null,
     parts: PARTS.map(({ id, name, build, explode, material: materialName, specs, description }) => ({
       id,

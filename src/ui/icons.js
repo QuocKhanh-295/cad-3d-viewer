@@ -1,6 +1,6 @@
 import { svg } from './dom.js';
 
-/** Biểu tượng nét mảnh 20×20. Nút góc nhìn dùng khối lập phương với mặt tương ứng được tô. */
+/** Thin-line 20×20 icons. View buttons use a cube with the matching face filled in. */
 const CUBE = 'M10 2.8 16.6 6.4v7.2L10 17.2 3.4 13.6V6.4zM3.4 6.4 10 10l6.6-3.6M10 10v7.2';
 const PATHS = {
   iso: { line: CUBE },

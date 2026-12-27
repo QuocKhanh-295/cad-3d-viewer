@@ -1,7 +1,7 @@
 import { Color, EdgesGeometry, LineBasicMaterial, LineSegments } from 'three';
 import { COLORS, LIMITS } from '../config.js';
 
-/** ghost: mức "tan" thành bóng hologram · holo: viền sáng · edge: độ rõ nét cạnh. */
+/** ghost: how far the part fades into a hologram · holo: rim glow · edge: edge line strength. */
 const STATES = {
   normal: { ghost: 0, holo: 0, edge: 0.2 },
   hover: { ghost: 0, holo: 0.55, edge: 0.65 },
@@ -13,8 +13,8 @@ const STATES = {
 const holoColor = { value: new Color(COLORS.accent) };
 
 /**
- * Trạng thái hiển thị của từng chi tiết: thường, đang rê chuột, được chọn, làm mờ.
- * Mỗi chi tiết dùng bản sao vật liệu riêng vì file CAD thường chia sẻ một vật liệu cho nhiều chi tiết.
+ * Visual state of each part: normal, hovered, selected, dimmed.
+ * Every part gets its own material copies because CAD files often share one material between many parts.
  */
 export class PartAppearance {
   #entries = new Map();
@@ -66,7 +66,7 @@ export class PartAppearance {
     this.viewer.invalidate();
   }
 
-  /** Hiệu ứng "hiện hình" khi vừa nạp: bắt đầu từ bóng hologram rồi đặc dần. */
+  /** "Materialize" effect after loading: starts as a hologram and gradually becomes solid. */
   materialize() {
     for (const entry of this.#entries.values()) {
       entry.current = { ghost: 1, holo: 1, edge: 0.9 };
@@ -75,12 +75,12 @@ export class PartAppearance {
     this.viewer.invalidate();
   }
 
-  /** Độ mờ hiện tại, để mặt cắt mờ theo chi tiết. */
+  /** Current ghosting, so section caps fade together with their part. */
   ghostOf(part) {
     return this.#entries.get(part).current.ghost;
   }
 
-  /** Nội suy về trạng thái đích; gọi mỗi khung hình. */
+  /** Eases toward the target state; called every frame. */
   update(deltaMs) {
     const k = 1 - Math.exp(-deltaMs / 130);
     let moving = false;
@@ -121,7 +121,7 @@ export class PartAppearance {
         material.needsUpdate = true;
       }
       material.depthWrite = depthWrite && current.ghost < 0.5;
-      // Vật liệu không chiếu sáng (Basic, Line…) không có shader viền sáng nên mờ bằng opacity.
+      // Unlit materials (Basic, Line…) have no rim-glow shader, so they fade through opacity instead.
       if (!material.isMeshStandardMaterial) material.opacity = opacity * (1 - 0.9 * current.ghost);
     }
   }
@@ -129,7 +129,7 @@ export class PartAppearance {
 
 function prepareMaterial(material, uniforms, clippingPlanes) {
   material.clippingPlanes = clippingPlanes;
-  material.polygonOffset = true; // đẩy mặt lùi lại để nét cạnh không bị nhấp nháy
+  material.polygonOffset = true; // push faces back so edge lines don't flicker
   material.polygonOffsetFactor = 1;
   material.polygonOffsetUnits = 1;
   if (!material.isMeshStandardMaterial) return material;

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>CAD 3D Viewer – Thuyết trình cụm lắp trên trình duyệt</title>
-  <meta name="description" content="Biến mô hình GLB/GLTF thành bài thuyết trình 3D tương tác: phân rã, mặt cắt, chú thích chi tiết và xuất một file HTML để nộp bài.">
+  <title>CAD 3D Viewer – Interactive exploded views in the browser</title>
+  <meta name="description" content="Turn CAD models (GLB, glTF, OBJ, STEP, IGES) into interactive 3D presentations: exploded views, section cuts, part annotations and a single offline HTML file to share.">
   <meta name="theme-color" content="#071625">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 28 10v12L16 29 4 22V10z' fill='%230b2338' stroke='%2367d4ff' stroke-width='2'/%3E%3Cpath d='M4 10l12 7 12-7M16 17v12' fill='none' stroke='%2367d4ff' stroke-width='2'/%3E%3C/svg%3E">
 
@@ -13,9 +13,9 @@
   <link rel="stylesheet" href="styles/editor.css">
 
   <!--
-    Khoá đúng phiên bản: file HTML xuất ra cũng nhúng lại chính các module này.
-    Dòng "three.core.js" là cố ý: three.module.min.js vẫn trỏ tới bản core chưa nén (1,5 MB),
-    nên chuyển hướng sang bản nén (0,4 MB) có cùng danh sách export.
+    Pinned versions: exported HTML files embed these very same modules.
+    The "three.core.js" line is intentional: three.module.min.js still points to the unminified core (1.5 MB),
+    so it is redirected to the minified build (0.4 MB), which has the same list of exports.
   -->
   <script type="importmap">
   {
@@ -31,17 +31,17 @@
 <body>
   <div id="app"></div>
 
-  <noscript>Trang này cần bật JavaScript để hiển thị mô hình 3D.</noscript>
+  <noscript>This page needs JavaScript to display 3D models.</noscript>
 
   <script type="module">
     import { startEditor } from './src/app/editorApp.js';
     startEditor(document.getElementById('app'));
   </script>
   <script>
-    // Mở trực tiếp bằng file:// thì trình duyệt chặn ES Modules → báo rõ thay vì để màn hình trống.
+    // Opened directly through file://, browsers block ES modules. Say so instead of leaving a blank screen.
     if (location.protocol === 'file:') {
       document.getElementById('app').innerHTML =
-        '<p class="boot-error">Trang soạn thảo cần chạy qua web server. Trong VS Code, bấm chuột phải vào <b>index.html</b> rồi chọn <b>Open with Live Server</b>.</p>';
+        '<p class="boot-error">The editor has to run on a web server. In VS Code, right-click <b>index.html</b> and choose <b>Open with Live Server</b>.</p>';
     }
   </script>
 </body>

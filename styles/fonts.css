@@ -1,5 +1,5 @@
-/* Saira (biến thiên độ rộng) cho nhãn, số, tiêu đề; Be Vietnam Pro cho đoạn văn. Giấy phép OFL.
-   Chỉ khai báo bộ Latin và tiếng Việt vì toàn bộ font được nhúng vào file HTML xuất ra. */
+/* Saira (variable width) for labels, numbers and headings; Be Vietnam Pro for body text. OFL licensed.
+   Only the Latin and Vietnamese subsets are declared because every font is embedded in exported HTML files. */
 
 @font-face {
   font-family: 'Saira';

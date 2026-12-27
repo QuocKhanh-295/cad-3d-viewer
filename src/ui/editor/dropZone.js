@@ -1,16 +1,17 @@
 import { h } from '../dom.js';
 
-/** Kéo-thả file vào bất kỳ đâu trên trang, kèm hộp chọn file dự phòng. */
+/** Drag and drop files anywhere on the page, with a file picker as the alternative. */
 export class DropZone {
   constructor(root, { accept, onFiles }) {
     this.input = h('input', { type: 'file', multiple: true, accept, hidden: true });
     this.input.addEventListener('change', () => {
       const files = [...this.input.files];
-      this.input.value = ''; // cho phép chọn lại đúng file vừa mở
+      this.input.value = ''; // allow picking the same file again
       if (files.length) onFiles(files);
     });
     this.overlay = h('div', { class: 'drop-overlay', hidden: true },
-      h('div', { class: 'drop-frame' }, h('strong', {}, 'Thả file để mở'), h('span', {}, '.glb, .gltf kèm .bin và ảnh, hoặc dự án .json')));
+      h('div', { class: 'drop-frame' }, h('strong', {}, 'Drop files to open'), h('span', {}, '.step, .iges, .obj, .glb, .gltf or a .json project'),
+        h('span', {}, 'Drop companion files (.bin, .mtl, textures) together with the model')));
     root.append(this.input, this.overlay);
 
     let depth = 0;

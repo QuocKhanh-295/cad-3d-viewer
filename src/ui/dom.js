@@ -9,7 +9,7 @@ function apply(element, props) {
   }
 }
 
-/** Tạo phần tử HTML. Con là chuỗi luôn được chèn dạng text nên chú thích của người dùng không thể chạy mã. */
+/** Creates an HTML element. String children are always inserted as text, so user annotations can never run code. */
 export function h(tag, props, ...children) {
   const element = document.createElement(tag);
   apply(element, props);
@@ -24,7 +24,7 @@ export function svg(tag, props, ...children) {
   return element;
 }
 
-/** Người dùng có đang gõ chữ không (thanh trượt không tính, để phím tắt vẫn hoạt động). */
+/** Whether the user is typing text (sliders don't count, so shortcuts keep working on them). */
 export const isTyping = (target) =>
   target instanceof HTMLElement
   && (/^(TEXTAREA|SELECT)$/.test(target.tagName) || (target.tagName === 'INPUT' && target.type !== 'range'));

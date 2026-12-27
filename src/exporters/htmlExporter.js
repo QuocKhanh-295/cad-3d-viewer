@@ -3,7 +3,7 @@ import { toProjectJson } from '../core/project.js';
 import { safeFileName } from './exporterRegistry.js';
 import { inlineModules, inlineStylesheet } from './moduleInliner.js';
 
-/** Phần cố định của file xuất: Three.js, mã chỉ-xem và font (đo thực tế, chỉ dùng để ước tính). */
+/** Fixed part of the exported file: Three.js, view-only code and fonts (measured, used for estimates only). */
 const RUNTIME_BYTES = 1.7 * 1024 * 1024;
 
 const ENTRIES = {
@@ -15,9 +15,9 @@ const STYLES = ['../../styles/fonts.css', '../../styles/viewer.css'].map((path) 
 /** @type {import('./exporterRegistry.js').Exporter} */
 export const htmlExporter = {
   id: 'standalone-html',
-  label: 'File HTML để nộp bài',
-  description: 'Một file duy nhất, chỉ xem. Người nhận mở bằng trình duyệt, không cần mạng hay phần mềm CAD.',
-  action: 'Xuất .html',
+  label: 'Standalone HTML file',
+  description: 'A single view-only file. Recipients open it in a browser, with no internet or CAD software needed.',
+  action: 'Export .html',
   primary: true,
   warnSize: true,
   estimate: ({ modelBytes }) => RUNTIME_BYTES + (modelBytes ? modelBytes.byteLength * (4 / 3) : 0),
@@ -33,11 +33,11 @@ export const htmlExporter = {
   },
 };
 
-/** Trả về các mảnh thay vì một chuỗi lớn, để mô hình vài trăm MB không vượt giới hạn độ dài chuỗi. */
+/** Returns pieces instead of one big string, so models of several hundred MB don't exceed the string length limit. */
 function buildDocument(project, modelBytes, runtime, styles) {
-  const title = escapeHtml(project.title || 'Mô hình 3D');
+  const title = escapeHtml(project.title || '3D model');
   const head = `<!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -48,11 +48,11 @@ function buildDocument(project, modelBytes, runtime, styles) {
 </head>
 <body>
 <div id="app"></div>
-<noscript>Hãy mở file này bằng Chrome, Edge, Firefox hoặc Safari và bật JavaScript để xem mô hình 3D.</noscript>
+<noscript>Open this file in Chrome, Edge, Firefox or Safari with JavaScript enabled to view the 3D model.</noscript>
 <script>
 addEventListener('DOMContentLoaded', function () {
   if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) {
-    document.getElementById('app').innerHTML = '<p class="boot-error">Trình duyệt này đã cũ. Hãy mở file bằng Chrome, Edge, Firefox hoặc Safari phiên bản mới.</p>';
+    document.getElementById('app').innerHTML = '<p class="boot-error">This browser is out of date. Open the file in a recent version of Chrome, Edge, Firefox or Safari.</p>';
   }
 });
 </script>
@@ -68,5 +68,5 @@ addEventListener('DOMContentLoaded', function () {
 
 const escapeHtml = (text) => text.replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
 
-/** Chặn chuỗi "</script>" trong chú thích của người dùng phá vỡ thẻ script. */
+/** Keeps a "</script>" string in user annotations from breaking out of the script tag. */
 const escapeJson = (value) => JSON.stringify(value).replace(/</g, '\\u003c');

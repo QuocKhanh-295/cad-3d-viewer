@@ -1,4 +1,4 @@
-/** Điểm vào của file xuất dùng mô hình mẫu: mô hình được dựng lại bằng mã, không nhúng GLB. */
+/** Entry point of files exported from the sample model: the model is rebuilt in code, so no GLB is embedded. */
 import { buildDemoPump } from '../loaders/demoPump.js';
 import { startStandalone } from './standaloneShell.js';
 

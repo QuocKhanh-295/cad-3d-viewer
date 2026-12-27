@@ -10,10 +10,10 @@ import { Emitter } from '../core/emitter.js';
 import { CameraRig } from './cameraRig.js';
 
 /**
- * Sân khấu 3D: renderer, camera, ánh sáng, lưới sàn và vòng lặp render.
- * Chỉ vẽ lại khi có thay đổi (`invalidate`) nên máy không nóng khi người xem đứng yên đọc chú thích.
+ * The 3D stage: renderer, camera, lights, floor grid and render loop.
+ * It redraws only when something changed (`invalidate`), so devices stay cool while the user is just reading.
  *
- * Sự kiện: `frame` (mỗi khung hình, trước khi vẽ), `render` (ngay sau khi vẽ), `resize`.
+ * Events: `frame` (every frame, before drawing), `render` (right after drawing), `resize`.
  */
 export class Viewer extends Emitter {
   #dirty = true;
@@ -30,7 +30,7 @@ export class Viewer extends Emitter {
     this.renderer.localClippingEnabled = true;
     this.canvas = this.renderer.domElement;
     this.canvas.className = 'stage-canvas';
-    this.canvas.setAttribute('aria-label', 'Vùng xem mô hình 3D');
+    this.canvas.setAttribute('aria-label', '3D model viewport');
     container.append(this.canvas);
 
     this.scene = new Scene();
@@ -95,14 +95,14 @@ export class Viewer extends Emitter {
 
     const key = new DirectionalLight(0xffffff, 1.7);
     key.position.set(6, 12, 9);
-    // Đèn viền lạnh phía sau tách mô hình khỏi nền tối.
+    // A cool rim light from behind separates the model from the dark background.
     const rim = new DirectionalLight(COLORS.accent, 1.5);
     rim.position.set(-9, 5, -10);
     this.scene.add(key, rim, new AmbientLight(0x9cc7ff, 0.25));
   }
 }
 
-/** Lưới sàn mờ dần ra xa; nét được khử răng cưa bằng đạo hàm màn hình. */
+/** Floor grid that fades with distance; lines are antialiased with screen-space derivatives. */
 function createFloorGrid() {
   const material = new ShaderMaterial({
     transparent: true,

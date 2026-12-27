@@ -1,9 +1,9 @@
 import { h } from '../dom.js';
 
-/** Tiêu đề và mô tả dự án ở góc dưới trái. Chế độ soạn thảo thay nội dung qua `setContent`. */
+/** Project title and description in the bottom-left corner. Edit mode swaps the content through `setContent`. */
 export class TitlePanel {
   constructor() {
-    this.element = h('section', { class: 'title-panel', 'aria-label': 'Thông tin dự án' });
+    this.element = h('section', { class: 'title-panel', 'aria-label': 'Project information' });
   }
 
   render({ title, description }) {

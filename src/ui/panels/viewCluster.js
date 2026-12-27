@@ -2,31 +2,31 @@ import { h } from '../dom.js';
 import { icon } from '../icons.js';
 
 const VIEW_BUTTONS = [
-  ['iso', 'Trục đo'],
-  ['front', 'Trước'],
-  ['top', 'Trên'],
-  ['right', 'Phải'],
+  ['iso', 'Isometric'],
+  ['front', 'Front'],
+  ['top', 'Top'],
+  ['right', 'Right'],
 ];
 
-/** Cụm nút góc nhìn chuẩn, đổi phép chiếu và đưa về toàn cảnh. */
+/** Standard view buttons, projection toggle and fit-all. */
 export class ViewCluster {
   constructor({ onView, onProjection, onReset }) {
     this.projectionButton = h('button', { type: 'button', class: 'view-button', onclick: onProjection });
-    this.element = h('div', { class: 'view-cluster glass', role: 'group', 'aria-label': 'Góc nhìn' },
+    this.element = h('div', { class: 'view-cluster glass', role: 'group', 'aria-label': 'View' },
       VIEW_BUTTONS.map(([name, label]) =>
-        h('button', { type: 'button', class: 'view-button', title: `Nhìn từ hướng: ${label}`, onclick: () => onView(name) },
+        h('button', { type: 'button', class: 'view-button', title: `${label} view`, onclick: () => onView(name) },
           icon(name), h('span', {}, label))),
       h('span', { class: 'divider' }),
       this.projectionButton,
-      h('button', { type: 'button', class: 'view-button', title: 'Bỏ chọn và nhìn lại toàn bộ cụm', onclick: onReset },
-        icon('fit'), h('span', {}, 'Toàn cảnh')));
+      h('button', { type: 'button', class: 'view-button', title: 'Clear the selection and show the whole assembly', onclick: onReset },
+        icon('fit'), h('span', {}, 'Fit all')));
   }
 
   setProjection(parallel) {
-    const label = parallel ? 'Song song' : 'Phối cảnh';
+    const label = parallel ? 'Parallel' : 'Perspective';
     this.projectionButton.replaceChildren(icon(parallel ? 'parallel' : 'perspective'), h('span', {}, label));
     this.projectionButton.title = parallel
-      ? 'Đang chiếu song song (đúng tỉ lệ như bản vẽ). Bấm để xem phối cảnh.'
-      : 'Đang chiếu phối cảnh (như mắt nhìn). Bấm để xem song song.';
+      ? 'Parallel projection (true proportions, like a drawing). Click for perspective.'
+      : 'Perspective projection (as the eye sees it). Click for parallel.';
   }
 }

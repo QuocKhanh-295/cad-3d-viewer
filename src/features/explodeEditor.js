@@ -4,11 +4,11 @@ import { COLORS } from '../config.js';
 import { Emitter } from '../core/emitter.js';
 
 /**
- * Kéo mũi tên X/Y/Z để đặt lại vị trí phân rã của một chi tiết.
- * Gizmo gắn vào một điểm ảo tại tâm chi tiết nên hoạt động đúng cả khi gốc toạ độ
- * của mesh nằm rất xa hình học (thường gặp ở file xuất từ phần mềm CAD).
+ * Drag X/Y/Z arrows to reposition a part's exploded location.
+ * The gizmo is attached to a proxy at the part's center, so it also works when the mesh origin
+ * is far away from its geometry (common in files exported from CAD software).
  *
- * Sự kiện: `drag` (Part) liên tục khi kéo, `commit` (Part) khi thả chuột.
+ * Events: `drag` (Part) continuously while dragging, `commit` (Part) on release.
  */
 export class ExplodeEditor extends Emitter {
   part = null;
@@ -27,7 +27,7 @@ export class ExplodeEditor extends Emitter {
     this.gizmo.addEventListener('change', () => viewer.invalidate());
     this.gizmo.addEventListener('dragging-changed', ({ value }) => {
       viewer.controls.enabled = !value;
-      // Nhả khoá ở lượt sau: sự kiện pointerup của lần kéo này không được tính là một cú bấm chọn.
+      // Unlock on the next turn: the pointerup of this drag must not count as a selecting click.
       if (value) selection.suspended = true;
       else setTimeout(() => (selection.suspended = false));
       if (!value && this.part) this.emit('commit', this.part);
@@ -47,7 +47,7 @@ export class ExplodeEditor extends Emitter {
     this.viewer.invalidate();
   }
 
-  /** Đưa gizmo về đúng chỗ sau khi offset bị sửa bằng thanh trượt. */
+  /** Moves the gizmo back in place after the offset was changed with the sliders. */
   sync() {
     if (!this.part) return;
     this.part.center(1, this.proxy.position);

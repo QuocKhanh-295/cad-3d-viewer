@@ -1,6 +1,6 @@
 /**
- * Khối cơ khí dựng bằng tham số, trục quay là trục X, đơn vị mm.
- * Mọi khối đều kín (watertight) để mặt cắt được tô đặc đúng.
+ * Parametric machine solids. The rotation axis is X; units are mm.
+ * Every solid is watertight, so section cuts are filled correctly.
  */
 import {
   BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Path, Shape,
@@ -10,9 +10,9 @@ import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeom
 const SMOOTH_COS = Math.cos((35 * Math.PI) / 180);
 
 /**
- * Tiện tròn xoay một biên dạng kín quanh trục X.
- * Khác LatheGeometry: cạnh vai/rãnh giữ sắc nét, chỉ làm mượt chỗ biên dạng cong đều.
- * @param {[number, number][]} profile  các điểm [bán kính, x]
+ * Revolves a closed profile around the X axis.
+ * Unlike LatheGeometry, shoulders and grooves stay sharp and only evenly curved stretches are smoothed.
+ * @param {[number, number][]} profile  points as [radius, x]
  */
 export function revolve(profile, segments = 96) {
   let area = 0;
@@ -41,7 +41,7 @@ export function revolve(profile, segments = 96) {
   for (let i = 0; i < count; i++) {
     const start = points[i];
     const end = points[(i + 1) % count];
-    if (start[0] < 1e-6 && end[0] < 1e-6) continue; // đoạn nằm trên trục quay
+    if (start[0] < 1e-6 && end[0] < 1e-6) continue; // segment lies on the rotation axis
     const own = normals[i];
     const n0 = blend(own, normals[(i - 1 + count) % count]);
     const n1 = blend(own, normals[(i + 1) % count]);
@@ -66,14 +66,14 @@ export function revolve(profile, segments = 96) {
   return geometry;
 }
 
-/** Đùn biên dạng 2D dọc trục X từ x0 đến x1. Trong biên dạng: x → −Z, y → +Y. */
+/** Extrudes a 2D profile along X from x0 to x1. In the profile: x → −Z, y → +Y. */
 export function extrudeX(shape, x0, x1, curveSegments = 48) {
   const geometry = new ExtrudeGeometry(shape, { depth: x1 - x0, bevelEnabled: false, curveSegments });
   geometry.rotateY(Math.PI / 2).translate(x0, 0, 0);
   return finish(geometry);
 }
 
-/** Đùn biên dạng 2D dọc trục Y từ y0 đến y1. Trong biên dạng: x → +X, y → −Z. */
+/** Extrudes a 2D profile along Y from y0 to y1. In the profile: x → +X, y → −Z. */
 export function extrudeY(shape, y0, y1, curveSegments = 48) {
   const geometry = new ExtrudeGeometry(shape, { depth: y1 - y0, bevelEnabled: false, curveSegments });
   geometry.rotateX(-Math.PI / 2).translate(0, y0, 0);
@@ -86,7 +86,7 @@ function finish(geometry) {
   return toCreasedNormals(geometry, Math.PI / 6);
 }
 
-/** Gộp nhiều khối thành một mesh (bi, bulông…). */
+/** Merges several solids into one mesh (balls, bolts…). */
 export function merge(geometries) {
   const flat = geometries.map((geometry) => {
     const copy = geometry.index ? geometry.toNonIndexed() : geometry;
@@ -112,7 +112,7 @@ export function addHole(shape, radius, x = 0, y = 0) {
   return shape;
 }
 
-/** Khoan `count` lỗ cách đều trên vòng chia bán kính `pitchRadius`. */
+/** Drills `count` evenly spaced holes on a pitch circle of radius `pitchRadius`. */
 export function addHoleCircle(shape, count, pitchRadius, radius, phase = 0) {
   for (const [x, y] of circlePattern(count, pitchRadius, phase)) addHole(shape, radius, x, y);
   return shape;
@@ -125,7 +125,7 @@ export function circlePattern(count, radius, phase = 0) {
   });
 }
 
-/** Hình tròn có rãnh then ở phía +Y. `depth` âm: rãnh ăn vào trong (trục); dương: ăn ra ngoài (lỗ). */
+/** Circle with a keyway on the +Y side. Negative `depth` cuts inward (shaft); positive cuts outward (bore). */
 export function keyedCircle(radius, keyWidth, depth, PathType = Shape) {
   const half = keyWidth / 2;
   const angle = Math.asin(half / radius);
@@ -139,7 +139,7 @@ export function keyedCircle(radius, keyWidth, depth, PathType = Shape) {
   return path;
 }
 
-/** Lục giác đều theo kích thước "size chìa khoá" (khoảng cách hai cạnh song song). */
+/** Regular hexagon by wrench size (distance across flats). */
 export function hexagon(acrossFlats) {
   return polygon(circlePattern(6, acrossFlats / Math.sqrt(3), Math.PI / 6));
 }

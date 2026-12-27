@@ -4,7 +4,7 @@ import { fingerprint } from '../core/bytes.js';
 import { fileExtension, ModelLoadError } from './modelLoaderAdapter.js';
 import { assertGlb, packGltf } from './gltfPacker.js';
 
-/** Tên vật liệu do phần mềm tự sinh ("Material.001", "default"…) không có giá trị làm chú thích. */
+/** Auto-generated material names ("Material.001", "default"…) are useless as annotations. */
 const GENERIC_MATERIAL = /^(material|mat|default|none|untitled|color|colour|_)*[\s._-]*\d*$/i;
 
 /** @type {import('./modelLoaderAdapter.js').ModelAdapter} */
@@ -18,7 +18,7 @@ export const gltfAdapter = {
 };
 
 /**
- * Đọc GLB thành danh sách chi tiết.
+ * Reads a GLB into a list of parts.
  * @param {ArrayBuffer} bytes
  * @param {string} name
  * @returns {Promise<import('./modelLoaderAdapter.js').LoadedModel>}
@@ -37,8 +37,8 @@ export async function loadGlb(bytes, name) {
   gltf.scene.updateMatrixWorld(true);
 
   /**
-   * Một chi tiết = một node glTF có gắn mesh. Mesh nhiều vật liệu bị GLTFLoader tách thành
-   * nhiều Mesh con, nên phải gom ngược lên node gần nhất.
+   * One part = one glTF node with a mesh. GLTFLoader splits multi-material meshes into several
+   * child Mesh objects, so they are grouped back under the nearest node.
    */
   const byNode = new Map();
   gltf.scene.traverse((object) => {
@@ -56,7 +56,7 @@ export async function loadGlb(bytes, name) {
     const materialNames = [...new Set(objects.flatMap((object) => object.material).map((item) => item?.name ?? ''))];
     return {
       id: nodeIndex === undefined ? `o${order}` : `n${nodeIndex}`,
-      // Lấy tên từ JSON gốc: GLTFLoader đã đổi dấu cách/dấu chấm trong object.name.
+      // Take the name from the raw JSON: GLTFLoader alters spaces and dots in object.name.
       name: node?.name || json.meshes?.[node?.mesh]?.name || '',
       objects,
       annotation: { material: materialNames.filter((item) => !GENERIC_MATERIAL.test(item)).join(', ') },
@@ -65,7 +65,7 @@ export async function loadGlb(bytes, name) {
 
   return {
     ref: { kind: 'glb', name, byteLength: bytes.byteLength, fingerprint: fingerprint(bytes) },
-    title: name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Mô hình chưa đặt tên',
+    title: name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Untitled model',
     description: '',
     bytes,
     parts,
@@ -75,10 +75,10 @@ export async function loadGlb(bytes, name) {
 function explainGltfError(error) {
   const message = String(error?.message ?? error);
   if (/DRACO/i.test(message)) {
-    return 'Mô hình dùng nén Draco, phiên bản này chưa giải nén được. Hãy xuất lại GLB và tắt tuỳ chọn "Compression".';
+    return 'This model uses Draco compression, which is not supported yet. Export the GLB again with "Compression" turned off.';
   }
   if (/KTX2|basisu/i.test(message)) {
-    return 'Mô hình dùng ảnh KTX2, phiên bản này chưa đọc được. Hãy xuất lại với texture PNG hoặc JPG.';
+    return 'This model uses KTX2 textures, which are not supported yet. Export it again with PNG or JPG textures.';
   }
-  return `Không đọc được mô hình, file có thể đã hỏng. (Chi tiết: ${message.slice(0, 160)})`;
+  return `The model could not be read; the file may be corrupted. (Details: ${message.slice(0, 160)})`;
 }

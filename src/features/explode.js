@@ -5,12 +5,12 @@ import { Emitter } from '../core/emitter.js';
 import { computeExplode } from './explodeStrategies.js';
 
 /**
- * Điều khiển mức phân rã 0 → 1 và đường gióng nối về vị trí lắp.
- * Sự kiện: `change` {from, to} mỗi khi các chi tiết dịch chuyển.
+ * Controls the explode amount 0 → 1 and the guide lines back to the assembled position.
+ * Event: `change` {from, to} whenever the parts move.
  */
 export class ExplodeController extends Emitter {
   amount = 0;
-  /** Mức đang hướng tới; khác `amount` khi chuyển động chưa xong. */
+  /** Target amount; differs from `amount` while the motion is running. */
   goal = 0;
   #tween = null;
 
@@ -33,7 +33,7 @@ export class ExplodeController extends Emitter {
     this.setAmount(this.goal > 0.5 ? 0 : 1, EXPLODE.toggleMs);
   }
 
-  /** @param {number} duration mili giây; 0 = tức thì */
+  /** @param {number} duration milliseconds; 0 = immediately */
   setAmount(goal, duration = EXPLODE.toggleMs) {
     this.goal = Math.min(1, Math.max(0, goal));
     this.#tween?.cancel();
@@ -45,7 +45,7 @@ export class ExplodeController extends Emitter {
     });
   }
 
-  /** Tính lại offset cho mọi chi tiết (hoặc chỉ các chi tiết trong `only`) theo thuật toán. */
+  /** Recomputes the offsets of all parts (or only the parts in `only`) with a strategy. */
   computeOffsets(strategyId, only = null) {
     const { parts } = this.assembly;
     const blocks = parts.map((part) => ({
@@ -62,7 +62,7 @@ export class ExplodeController extends Emitter {
     this.refresh();
   }
 
-  /** Áp lại vị trí sau khi offset của chi tiết bị sửa từ bên ngoài. */
+  /** Reapplies the positions after part offsets were changed from outside. */
   refresh() {
     this.#apply(this.amount);
   }
@@ -86,8 +86,8 @@ export class ExplodeController extends Emitter {
   }
 
   /**
-   * Đường gióng: chi tiết dịch theo hai trục (như then bằng) đi dọc trục chính trước rồi mới rẽ
-   * vuông góc, đúng lối vẽ bản vẽ phân rã. Dịch chéo cả ba trục thì nối thẳng.
+   * Guide lines: a part that moves along two axes (like the shaft key) first follows the main axis and
+   * then turns at a right angle, as in exploded drawings. Offsets along all three axes get a straight line.
    */
   #updateTraces() {
     const points = [];

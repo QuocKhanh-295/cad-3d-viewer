@@ -2,8 +2,8 @@ import { h } from '../dom.js';
 import { icon } from '../icons.js';
 
 /**
- * Thẻ thông tin của chi tiết đang chọn. Phần thân do `renderBody` dựng nên trình soạn thảo
- * chỉ cần gán hàm khác là thẻ chuyển thành biểu mẫu; bản xuất chỉ-xem không kéo theo mã soạn thảo.
+ * Info card of the selected part. Its body is built by `renderBody`, so the editor only has to assign
+ * another function to turn the card into a form, and view-only exports carry no editor code.
  */
 export class InfoCard {
   /** @type {(record: import('../../core/project.js').PartRecord, part: object) => Node[]} */
@@ -14,16 +14,16 @@ export class InfoCard {
     this.heading = h('h2', {});
     this.body = h('div', { class: 'card-body' });
     this.counter = h('span', { class: 'card-counter' });
-    this.element = h('aside', { class: 'info-card glass', hidden: true, 'aria-live': 'polite', 'aria-label': 'Thông tin chi tiết' },
+    this.element = h('aside', { class: 'info-card glass', hidden: true, 'aria-live': 'polite', 'aria-label': 'Part details' },
       h('header', {},
         this.number,
         this.heading,
-        h('button', { type: 'button', class: 'icon-button', 'aria-label': 'Đóng', title: 'Đóng (phím Esc)', onclick: onClose }, icon('close'))),
+        h('button', { type: 'button', class: 'icon-button', 'aria-label': 'Close', title: 'Close (Esc)', onclick: onClose }, icon('close'))),
       this.body,
       h('footer', {},
-        h('button', { type: 'button', class: 'text-button', title: 'Chi tiết liền trước (phím ←)', onclick: () => onStep(-1) }, icon('previous'), 'Lùi'),
+        h('button', { type: 'button', class: 'text-button', title: 'Previous part (←)', onclick: () => onStep(-1) }, icon('previous'), 'Previous'),
         this.counter,
-        h('button', { type: 'button', class: 'text-button', title: 'Chi tiết kế tiếp (phím →)', onclick: () => onStep(1) }, 'Tiếp', icon('next'))));
+        h('button', { type: 'button', class: 'text-button', title: 'Next part (→)', onclick: () => onStep(1) }, 'Next', icon('next'))));
   }
 
   show(record, part, total) {
@@ -47,13 +47,13 @@ export class InfoCard {
 function renderReadOnlyBody(record) {
   const specs = record.specs.filter((spec) => spec.label || spec.value);
   const nodes = [];
-  if (record.material) nodes.push(field('Vật liệu', h('p', { class: 'material' }, record.material)));
+  if (record.material) nodes.push(field('Material', h('p', { class: 'material' }, record.material)));
   if (specs.length) {
-    nodes.push(field('Thông số kỹ thuật',
+    nodes.push(field('Specifications',
       h('dl', { class: 'spec-table' }, specs.flatMap((spec) => [h('dt', {}, spec.label), h('dd', {}, spec.value)]))));
   }
-  if (record.description) nodes.push(field('Chức năng', h('p', { class: 'prose' }, record.description)));
-  if (!nodes.length) nodes.push(h('p', { class: 'empty' }, 'Chi tiết này chưa có chú thích.'));
+  if (record.description) nodes.push(field('Function', h('p', { class: 'prose' }, record.description)));
+  if (!nodes.length) nodes.push(h('p', { class: 'empty' }, 'This part has no annotation yet.'));
   return nodes;
 }
 

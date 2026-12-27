@@ -1,13 +1,13 @@
 import { h } from '../dom.js';
 
-/** Ô sửa tiêu đề và mô tả dự án ngay tại vị trí hiển thị. */
+/** Edits the project title and description right where they are displayed. */
 export function titleForm(project, onChange) {
-  const title = h('textarea', { class: 'title-input', rows: '1', 'aria-label': 'Tiêu đề dự án', placeholder: 'Tiêu đề dự án' });
-  const description = h('textarea', { class: 'description-input', rows: '3', 'aria-label': 'Mô tả dự án', placeholder: 'Mô tả ngắn: cụm này là gì, dùng để làm gì?' });
+  const title = h('textarea', { class: 'title-input', rows: '1', 'aria-label': 'Project title', placeholder: 'Project title' });
+  const description = h('textarea', { class: 'description-input', rows: '3', 'aria-label': 'Project description', placeholder: 'Short description: what is this assembly and what is it for?' });
   title.value = project.title;
   description.value = project.description;
   title.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') event.preventDefault(); // tiêu đề luôn là một đoạn
+    if (event.key === 'Enter') event.preventDefault(); // the title is always a single paragraph
   });
   title.addEventListener('input', () => {
     project.title = title.value.replace(/\s*\n\s*/g, ' ');

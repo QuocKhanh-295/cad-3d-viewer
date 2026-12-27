@@ -1,6 +1,6 @@
 /**
- * Danh bạ các kiểu xuất. Hình chiếu 2D, mặt cắt kỹ thuật, tải lên cloud… sau này chỉ cần
- * gọi `registerExporter`, hộp thoại Lưu và xuất tự hiện thêm lựa chọn.
+ * Registry of export formats. 2D projections, technical sections, cloud upload… only need to call
+ * `registerExporter` later, and the Save & export dialog shows the new option by itself.
  *
  * @typedef {{project: import('../core/project.js').Project, modelBytes: ArrayBuffer|null}} ExportContext
  *
@@ -8,11 +8,11 @@
  * @property {string} id
  * @property {string} label
  * @property {string} description
- * @property {string} action       chữ trên nút
+ * @property {string} action       button text
  * @property {boolean} [primary]
- * @property {boolean} [warnSize]  có cảnh báo dung lượng hay không
+ * @property {boolean} [warnSize]  whether to warn about large files
  * @property {{id: string, label: string, initial: (c: ExportContext) => boolean, available: (c: ExportContext) => boolean}[]} [options]
- * @property {(context: ExportContext, options: object) => number} estimate  dung lượng ước tính (byte)
+ * @property {(context: ExportContext, options: object) => number} estimate  estimated size (bytes)
  * @property {(context: ExportContext, options: object) => Promise<{blob: Blob, fileName: string}>} run
  */
 
@@ -22,7 +22,7 @@ const exporters = [];
 export const registerExporter = (exporter) => exporters.push(exporter);
 export const listExporters = () => [...exporters];
 
-/** Tên file an toàn cho mọi hệ điều hành và hệ thống nộp bài: không dấu, không khoảng trắng. */
+/** File name that is safe on every OS and submission system: no accents, no spaces. */
 export function safeFileName(title, extension) {
   const base = title
     .replace(/[đĐ]/g, (char) => (char === 'đ' ? 'd' : 'D'))

@@ -5,13 +5,13 @@ import { safeFileName } from './exporterRegistry.js';
 /** @type {import('./exporterRegistry.js').Exporter} */
 export const projectExporter = {
   id: 'project-json',
-  label: 'File dự án để sửa tiếp',
-  description: 'Giữ tiêu đề, chú thích và hướng phân rã. Mở lại bằng nút Mở file.',
-  action: 'Lưu .json',
+  label: 'Editable project file',
+  description: 'Keeps the title, annotations and explode directions. Reopen it with Open file.',
+  action: 'Save .json',
   options: [
     {
       id: 'embedModel',
-      label: 'Nhúng kèm mô hình (không cần giữ file .glb riêng)',
+      label: 'Embed the model (no need to keep the model file separately)',
       initial: ({ modelBytes }) => Boolean(modelBytes) && modelBytes.byteLength < 40 * 1024 * 1024,
       available: ({ modelBytes }) => Boolean(modelBytes),
     },
@@ -35,7 +35,7 @@ export async function readProjectFile(file) {
   try {
     raw = JSON.parse(await file.text());
   } catch {
-    throw new Error(`Không đọc được ${file.name}: nội dung không phải JSON hợp lệ.`);
+    throw new Error(`Could not read ${file.name}: the content is not valid JSON.`);
   }
   return parseProjectJson(raw);
 }

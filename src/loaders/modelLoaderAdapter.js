@@ -1,32 +1,41 @@
 /**
- * Cổng nạp mô hình. Mỗi định dạng là một adapter đăng ký vào đây; phần còn lại của ứng dụng
- * chỉ biết đến `LoadedModel`. Thêm .STEP/.IGES sau này = viết adapter trả về cùng cấu trúc
- * rồi gọi `registerAdapter`, không phải sửa viewer.
+ * Model loading gateway. Every format is an adapter registered here; the rest of the app only
+ * knows `LoadedModel`. Supporting a new format means writing an adapter that returns this
+ * structure and calling `registerAdapter`, without touching the viewer.
  *
  * @typedef {object} PartSource
- * @property {string} id        Khoá ổn định trong file (glTF: chỉ số node)
- * @property {string} name      Tên gốc, có thể rỗng
- * @property {import('three').Object3D[]} objects  Mesh/Line/Points, `matrixWorld` là vị trí trong cụm
+ * @property {string} id        Stable key inside the file (glTF: node index)
+ * @property {string} name      Original name, may be empty
+ * @property {import('three').Object3D[]} objects  Mesh/Line/Points; `matrixWorld` is the position in the assembly
  * @property {{material?: string, specs?: [string,string][], description?: string}} [annotation]
- * @property {[number,number,number]} [explode]  Offset phân rã soạn sẵn, cùng đơn vị với mô hình
+ * @property {[number,number,number]} [explode]  Authored explode offset, in model units
  *
  * @typedef {object} LoadedModel
  * @property {import('../core/project.js').ModelRef} ref
  * @property {string} title
  * @property {string} description
- * @property {ArrayBuffer|null} bytes  GLB tự chứa, dùng để nhúng khi lưu/xuất (null với mô hình mẫu)
+ * @property {ArrayBuffer|null} bytes  Self-contained GLB, embedded when saving/exporting (null for the sample model)
  * @property {PartSource[]} parts
+ * @property {string} [notice]  Something the user should know although loading succeeded
  *
  * @typedef {object} ModelAdapter
  * @property {string} label
- * @property {string[]} extensions  chữ thường, không có dấu chấm
- * @property {(main: File, companions: File[]) => Promise<LoadedModel>} load
+ * @property {string[]} extensions  lowercase, without the dot
+ * @property {(main: File, companions: File[], progress: LoadProgress) => Promise<LoadedModel>} load
+ *
+ * @typedef {object} LoadProgress
+ * @property {(message: string) => Promise<void>} onStatus  shows what is happening; resolves once it is on screen
  */
 
 /** @type {ModelAdapter[]} */
 const adapters = [];
 
-/** Lỗi có thông báo viết cho người dùng cuối, giao diện hiển thị nguyên văn. */
+/** Formats owned by CAD vendors. No browser library can read them, so users get a way forward instead. */
+const PROPRIETARY = [
+  'sldprt', 'sldasm', 'slddrw', 'ipt', 'iam', 'dwg', 'catpart', 'catproduct', 'prt', 'asm', 'f3d', 'f3z', '3dm', 'x_t', 'x_b', 'jt',
+];
+
+/** An error whose message is written for end users; the UI shows it verbatim. */
 export class ModelLoadError extends Error {}
 
 export const fileExtension = (name) => (name.includes('.') ? name.split('.').pop().toLowerCase() : '');
@@ -40,22 +49,23 @@ export function supportedExtensions() {
 }
 
 /**
- * Nạp từ các file người dùng chọn. File đầu tiên có adapter là file chính,
- * các file còn lại (.bin, ảnh texture) được chuyển cho adapter tự ghép.
+ * Loads the files the user selected. The first file with a matching adapter is the main file;
+ * the others (.bin, textures) are handed to the adapter as companions.
  * @param {File[]} files
+ * @param {LoadProgress} [progress]
  * @returns {Promise<LoadedModel>}
  */
-export async function loadModelFiles(files) {
+export async function loadModelFiles(files, progress = { onStatus: async () => {} }) {
   for (const file of files) {
     const adapter = adapters.find((item) => item.extensions.includes(fileExtension(file.name)));
-    if (adapter) return adapter.load(file, files.filter((other) => other !== file));
+    if (adapter) return adapter.load(file, files.filter((other) => other !== file), progress);
   }
   const names = files.map((file) => file.name).join(', ');
   const formats = supportedExtensions().map((ext) => `.${ext}`).join(', ');
-  const cad = files.some((file) => ['step', 'stp', 'iges', 'igs', 'sldprt', 'sldasm', 'ipt', 'iam'].includes(fileExtension(file.name)));
+  const proprietary = files.some((file) => PROPRIETARY.includes(fileExtension(file.name)));
   throw new ModelLoadError(
-    cad
-      ? `Chưa đọc trực tiếp được file CAD gốc (${names}). Hãy xuất sang GLB từ phần mềm CAD hoặc Blender rồi mở lại.`
-      : `Không hỗ trợ file ${names}. Định dạng mở được: ${formats}.`,
+    proprietary
+      ? `${names}: this is a proprietary CAD format that browsers cannot read. Export it as STEP (.step) or IGES (.igs) from your CAD software and open that file.`
+      : `Unsupported file: ${names}. Supported formats: ${formats}.`,
   );
 }

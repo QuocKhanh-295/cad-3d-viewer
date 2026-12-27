@@ -1,4 +1,4 @@
-/** Bộ phát sự kiện tối giản: `on` trả về hàm huỷ đăng ký. */
+/** Minimal event emitter: `on` returns an unsubscribe function. */
 export class Emitter {
   #handlers = new Map();
 

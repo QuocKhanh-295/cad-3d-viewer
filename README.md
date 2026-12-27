@@ -1,91 +1,126 @@
+English | [Tiếng Việt](README.vi.md)
+
 # cad-3d-viewer
 
 Interactive 3D exploded view web app for engineering projects.
 
-Mở mô hình `.glb`/`.gltf`, phân rã cụm lắp, cắt mặt cắt, gắn chú thích cho từng chi tiết, rồi xuất **một file HTML duy nhất** để nộp bài. Người nhận chỉ cần trình duyệt: không cần mạng, không cần phần mềm CAD.
+Open a CAD model, explode the assembly, cut it with a section plane, annotate every part, then export **a single HTML file** to hand in or present. Recipients only need a browser: no internet connection and no CAD software.
 
-HTML, CSS và ES Modules thuần. Không có bước build, không cần Node.
+Plain HTML, CSS and ES Modules. There is no build step and Node is not required.
 
-## Chạy thử
+## Getting started
 
-1. Mở thư mục này bằng VS Code, cài extension **Live Server** (Ritwick Dey).
-2. Bấm chuột phải vào `index.html`, chọn **Open with Live Server**.
+1. Open this folder in VS Code and install the **Live Server** extension (Ritwick Dey).
+2. Right-click `index.html` and choose **Open with Live Server**.
 
-Trang soạn thảo cần mạng để tải Three.js và font từ jsDelivr. Bấm đúp vào `index.html` sẽ không chạy, vì trình duyệt chặn ES Modules trên `file://`.
+The Editor needs an internet connection to load Three.js and the fonts from jsDelivr. Double-clicking `index.html` does not work, because browsers block ES Modules on `file://`. Exported files don't have this limit.
 
-Hãy lưu file xuất ra **ngoài** thư mục dự án. Live Server tự tải lại trang mỗi khi có file mới trong thư mục, và phần đang sửa sẽ mất nếu chưa lưu `.json`.
+Save exported files **outside** the project folder. Live Server reloads the page whenever a file appears in the folder, and unsaved edits would be lost.
 
-**Đưa lên GitHub Pages:** Settings → Pages → Deploy from a branch → `main`, thư mục `/ (root)`.
+**GitHub Pages:** Settings → Pages → Deploy from a branch → `main`, folder `/ (root)`.
 
-## Kiểm tra từng tính năng
+## Supported formats
 
-| # | Thao tác | Kết quả đúng |
+| Format | Files | Notes |
 |---|---|---|
-| 1 | Mở trang | Bơm ly tâm mẫu 12 chi tiết ở góc nhìn trục đo, có nhãn tên |
-| 2 | Kéo thả một file `.glb` vào trang, hoặc bấm **Mở file** | Mô hình tự căn giữa và đưa về cùng kích thước. File hỏng thì có thông báo, mô hình cũ vẫn còn |
-| 3 | Bấm **Trục đo / Trước / Trên / Phải**, **Song song**, **Toàn cảnh** | Camera bay tới góc nhìn, đổi phép chiếu, quay về toàn cụm |
-| 4 | Bấm **Phân rã**, kéo thanh trượt 0–100% | Chi tiết tách theo trục lắp, có đường dóng nét đứt |
-| 5 | Bấm một chi tiết hoặc nhãn của nó | Chi tiết sáng lên, phần còn lại mờ đi, camera bay tới, hiện thẻ thông tin |
-| 6 | **Chỉnh sửa** → bấm chi tiết → tab **Chú thích** | Sửa tên, vật liệu, thông số, chức năng. Tiêu đề và mô tả sửa ngay ở góc dưới trái |
-| 7 | **Chỉnh sửa** → tab **Hướng phân rã** | Kéo mũi tên X/Y/Z trên mô hình hoặc chỉnh thanh trượt. Có thể chọn thuật toán khác cho cả cụm |
-| 8 | **Mặt cắt** → chọn X/Y/Z, kéo thanh vị trí | Cụm bị cắt, mặt cắt có gạch chéo. Nút mũi tên đổi phía được giữ lại |
-| 9 | **Lưu và xuất** → **Lưu .json**, rồi mở lại file đó | Tiêu đề, chú thích và hướng phân rã trở lại như cũ |
-| 10 | **Lưu và xuất** → **Xuất .html**, tắt mạng, bấm đúp file vừa tải | Bản chỉ xem chạy đầy đủ các mục 3, 4, 5, 8 |
+| STEP | `.step`, `.stp` | Recommended for CAD assemblies. Keeps part names and colors |
+| IGES | `.iges`, `.igs` | For software without STEP export. Loose surfaces that touch are joined into one part |
+| Wavefront OBJ | `.obj`, optional `.mtl` and textures | Each object or group becomes a part. Select all files together |
+| glTF | `.glb`, `.gltf` with its `.bin` and images | Opens fastest |
+| Project | `.json` | Saved by this app |
 
-Phím tắt: `E` phân rã, `L` nhãn, `C` mặt cắt, `←` `→` chi tiết kế bên, `Esc` bỏ chọn.
+`.dwg`, `.sldprt`, `.sldasm`, `.ipt`, `.iam` and similar files are proprietary formats that browsers cannot read. Export them first:
 
-## Chuẩn bị mô hình
+- **SolidWorks:** open the assembly, then **File → Save As → STEP**. Choose **AP214** to keep colors, and save one single file rather than one file per component.
+- **AutoCAD 3D:** run `IGESEXPORT` and select the solids. `OBJ` works too where your version or a plug-in offers it.
 
-- **Một node có mesh trong glTF là một chi tiết.** Nếu cả cụm bị gộp thành một mesh thì không phân rã được: hãy xuất dạng assembly, đừng gộp.
-- Đặt tên chi tiết trong phần mềm CAD hoặc Blender. Mesh không tên sẽ thành "Chi tiết 1", "Chi tiết 2"…
-- Khi xuất từ Blender, tắt **Compression** (Draco).
-- File `.gltf` cần chọn hoặc kéo thả cùng lúc với `.bin` và ảnh đi kèm.
+### How STEP and IGES files are read
 
-## Kiến trúc
+The CAD engine ([occt-import-js](https://github.com/kovacsv/occt-import-js), OpenCascade compiled to WebAssembly, LGPL-2.1) is about 7.6 MB. It is downloaded from jsDelivr only when you open the first STEP or IGES file, and runs in a Web Worker so the page stays responsive.
+
+It is used **only in the Editor**. Every STEP, IGES or OBJ model is converted to GLB as soon as it is opened, and that GLB is what gets saved and exported. Exported HTML files therefore contain the geometry as base64 GLB, without WebAssembly or CAD code, and work offline.
+
+These files don't say which way is up. STEP and IGES are treated as Z-up, except files written by SolidWorks, Inventor or Creo, which are Y-up. OBJ is treated as Y-up. If a model lies on its side, rotate it before exporting.
+
+## Preparing a model
+
+- **One solid, OBJ object or glTF node with a mesh is one part.** An assembly merged into a single body cannot be exploded.
+- Name the parts in your CAD software or in Blender. Unnamed parts become "Part 1", "Part 2"…
+- When exporting from Blender, turn **Compression** (Draco) off.
+
+## Feature checklist
+
+| # | Action | Expected result |
+|---|---|---|
+| 1 | Open the page | A sample centrifugal pump with 12 parts, in isometric view with name labels |
+| 2 | Drop a `.step`, `.iges`, `.obj` or `.glb` file on the page, or click **Open file** | The model is centered and scaled to fit. A damaged file shows a message and the current model stays open |
+| 3 | Click **Isometric / Front / Top / Right**, **Parallel**, **Fit all** | The camera flies to the view, switches projection, returns to the whole assembly |
+| 4 | Click **Explode**, drag the 0–100% slider | Parts separate along the assembly axis with dashed guide lines |
+| 5 | Click a part or its label | The part lights up, the others fade, the camera flies to it and an info card opens |
+| 6 | **Edit** → click a part → **Annotation** tab | Edit name, material, specifications and function. Title and description are edited in the bottom left corner |
+| 7 | **Edit** → **Explode direction** tab | Drag the X/Y/Z arrows on the model or use the sliders. Another strategy can be chosen for the whole assembly |
+| 8 | **Section** → choose X/Y/Z, drag the position slider | The assembly is cut and the cut faces are hatched. The arrow button flips the side that is kept |
+| 9 | **Save & export** → **Save .json**, then open that file again | Title, annotations and explode directions are restored |
+| 10 | **Save & export** → **Export .html**, disconnect from the internet, double-click the file | The view-only version supports items 3, 4, 5 and 8 |
+| 11 | Open the page or an exported file on a phone held upright | A prompt asks to rotate to landscape. It disappears on rotation, or with **Continue in portrait mode** for the rest of the session |
+
+Shortcuts: `E` explode, `L` labels, `C` section, `←` `→` previous/next part, `Esc` deselect.
+
+## Architecture
 
 ```
-index.html              trang soạn thảo + importmap khoá phiên bản Three.js
-styles/                 viewer.css, fonts.css (nhúng vào file xuất), editor.css (chỉ trang soạn thảo)
+index.html              Editor page + import map that pins the Three.js version
+styles/                 viewer.css, fonts.css (embedded in exports), editor.css (Editor only)
 src/
-  config.js             hằng số dùng chung
-  core/                 dữ liệu dự án (JSON thuần), animator, emitter, xử lý byte
-  loaders/              modelLoaderAdapter (danh bạ định dạng), gltfAdapter, gltfPacker, mô hình mẫu
-  scene/                viewer (vòng vẽ), cameraRig, assembly (chi tiết + chuẩn hoá), partAppearance
+  config.js             shared constants
+  core/                 project data (pure JSON), animator, emitter, byte helpers
+  loaders/              modelLoaderAdapter (format registry), gltfAdapter, gltfPacker, sample model
+    editor/             occtAdapter + occtWorker (STEP, IGES), objAdapter, scenePacker (converts to GLB)
+  scene/                viewer (render loop), cameraRig, assembly (parts + normalization), partAppearance
   features/             explode + explodeStrategies + explodeEditor, annotations, clipping, selection
   exporters/            exporterRegistry, projectFile (.json), htmlExporter + moduleInliner (.html)
-  ui/                   panels/ (dùng chung) và editor/ (chỉ trang soạn thảo)
-  app/                  viewerApp (lõi chỉ xem), editorApp (bọc thêm phần soạn thảo), standalone* (điểm vào của file xuất)
+  ui/                   panels/ (shared) and editor/ (Editor only)
+  app/                  viewerApp (view-only core), editorApp (adds editing), standalone* (entry points of exports)
 ```
 
 ```
-file .glb/.gltf ─► adapter ─► LoadedModel ─► Assembly ─► Viewer (vẽ khi có thay đổi)
-                                  │              ▲
-                                  ▼              │ explode · clipping · annotations · selection
-file .json ─────────────────► Project ◄──────────┘
-                              (tiêu đề, chú thích, offset)
-                                  │
-                                  ├─► projectFile   ─► .json
-                                  └─► htmlExporter  ─► .html = viewerApp + Three.js + font + GLB base64
+.step .iges .obj ─► editor adapter ─► scenePacker ─┐
+                                                   ▼
+.glb .gltf ─► gltfAdapter ──────────────────────► GLB ─► LoadedModel ─► Assembly ─► Viewer (draws on change)
+                                                              │            ▲
+                                                              ▼            │ explode · clipping · annotations · selection
+.json ─────────────────────────────────────────────────► Project ◄─────────┘
+                                                (title, annotations, offsets)
+                                                              │
+                                                              ├─► projectFile   ─► .json
+                                                              └─► htmlExporter  ─► .html = viewerApp + Three.js + fonts + base64 GLB
 ```
 
-`Project` là nguồn dữ liệu duy nhất của tiêu đề, chú thích và hướng phân rã, không chứa đối tượng Three.js. Offset lưu theo tỉ lệ: 1 bằng cạnh dài nhất của cụm.
+`Project` is the single source of truth for the title, annotations and explode directions, and contains no Three.js objects. Offsets are relative: 1 equals the longest side of the assembly.
 
-`viewerApp` không được import mã soạn thảo, và mã nằm trong file xuất không dùng `import()` hay `import.meta`. Nhờ vậy `htmlExporter` nhúng được toàn bộ module vào một file, và Viewer có thể tách riêng khỏi Editor.
+Two rules keep exports small and offline:
 
-### Điểm mở rộng
+- `viewerApp` never imports Editor code or CAD parsers. Everything in `loaders/editor/` is registered by `editorApp` only.
+- Modules that end up in an exported file don't use `import()` or `import.meta`. `moduleInliner` stops the export if one does.
 
-| Nâng cấp | Chỗ gắn vào |
+### Extension points
+
+| Addition | Where it plugs in |
 |---|---|
-| `.STEP`, `.IGES` (OpenCascade WASM) | `registerAdapter()`, trả về cùng cấu trúc `LoadedModel` |
-| Phân rã theo quan hệ lắp ghép | `registerExplodeStrategy()`, hàm thuần nhận danh sách hộp bao và trả về offset |
-| Xuất hình chiếu, mặt cắt 2D, PDF | `registerExporter()`, hộp thoại **Lưu và xuất** tự có thêm lựa chọn |
-| Cloud, watermark, khoá link | Dùng `ViewerApp` làm lõi mở, viết lớp bọc riêng như `EditorApp` |
+| Another model format | `registerAdapter()` in `editorApp`. Build a Three.js group, pass it to `packScene()`, return `loadGlb()` |
+| Explode by mating relations | `registerExplodeStrategy()`, a pure function from bounding boxes to offsets |
+| 2D views, 2D sections, PDF | `registerExporter()`, the **Save & export** dialog lists it automatically |
+| Cloud storage, watermark, link protection | Use `ViewerApp` as the open core and write a wrapper like `EditorApp` |
 
-## Giới hạn hiện tại
+## Known limits
 
-- Chưa đọc GLB nén Draco và texture KTX2. App báo rõ khi gặp hai loại này.
-- Animation trong glTF không được phát; mô hình có xương hiển thị ở tư thế gốc.
-- Phân rã tự động tính theo hộp bao, chưa hiểu quan hệ lắp ghép, nên cụm phức tạp thường phải chỉnh tay vài chi tiết.
-- Mặt cắt chỉ được tô gạch chéo đúng khi mesh kín.
-- File xuất nặng khoảng 1,6 MB cộng 4/3 dung lượng GLB. App cảnh báo khi vượt 25 MB và 100 MB.
-- File xuất cần trình duyệt có import map (Chrome/Edge 96, Firefox 108, Safari 16.4 trở lên). Trình duyệt cũ hơn sẽ thấy thông báo yêu cầu cập nhật.
+- Large CAD files take time to tessellate in the browser. On a laptop, a 0.4 MB STEP file with 18 parts took about 1.5 seconds and a 15 MB file with 211 parts nearly 2 minutes. Very large assemblies can run out of memory; export fewer parts or a GLB.
+- The CAD engine lists the parts of nested sub-assemblies without their tree. Most files still give each part its own name, but some (multi-body parts, older Pro/ENGINEER files) name parts after the sub-assembly. Rename them under **Edit**.
+- STEP assemblies that only reference external part files cannot be opened. Export the assembly as a single file.
+- OBJ files have no assembly tree, only a flat list of parts. Curves and points are skipped.
+- Draco-compressed GLB files and KTX2 textures are not supported. The app says so when it meets one.
+- glTF animations are not played, and rigged models are shown in their rest pose.
+- Automatic explode uses bounding boxes and does not know mating relations, so complex assemblies usually need a few manual corrections.
+- Section hatching is only correct for closed meshes. IGES files made of open surfaces can show gaps.
+- An exported file is about 1.8 MB plus 4/3 of the GLB size. The app warns above 25 MB and 100 MB.
+- Exported files need a browser with import maps (Chrome/Edge 96, Firefox 108, Safari 16.4 or later). Older browsers show a message asking to update.

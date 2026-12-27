@@ -6,14 +6,14 @@ export const ease = {
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-/** Chạy các tween trong vòng lặp render duy nhất của Viewer. */
+/** Runs tweens inside the Viewer's single render loop. */
 export class Animator {
   #tweens = new Set();
 
   /**
    * @param {object} options
-   * @param {number} options.duration  mili giây
-   * @param {(k:number)=>void} options.onUpdate  k đã qua easing, từ 0 đến 1
+   * @param {number} options.duration  milliseconds
+   * @param {(k:number)=>void} options.onUpdate  eased k, from 0 to 1
    * @returns {{cancel: () => void}}
    */
   add({ duration, easing = ease.inOutCubic, onUpdate, onComplete }) {
@@ -27,10 +27,10 @@ export class Animator {
     return { cancel: () => this.#tweens.delete(tween) };
   }
 
-  /** @returns {boolean} còn tween đang chạy hay không */
+  /** @returns {boolean} whether any tween is still running */
   update(now) {
     for (const tween of [...this.#tweens]) {
-      if (!this.#tweens.has(tween)) continue; // bị huỷ bởi tween khác trong cùng khung hình
+      if (!this.#tweens.has(tween)) continue; // cancelled by another tween in the same frame
       tween.start ??= now;
       const k = Math.min(1, (now - tween.start) / tween.duration);
       tween.onUpdate(tween.easing(k));

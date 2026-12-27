@@ -10,17 +10,17 @@ const spherical = new Spherical();
 /**
  * @typedef {object} View
  * @property {Vector3} target
- * @property {number} theta   góc phương vị
- * @property {number} phi     góc từ trục đứng
- * @property {number} height  chiều cao vùng nhìn thấy tại target (độc lập với tiêu cự)
+ * @property {number} theta   azimuth angle
+ * @property {number} phi     angle from the vertical axis
+ * @property {number} height  visible height at the target (independent of focal length)
  * @property {number} fov
- * @property {{top:number,right:number,bottom:number,left:number}} padding  vùng bị giao diện che (px)
+ * @property {{top:number,right:number,bottom:number,left:number}} padding  area covered by the UI (px)
  */
 
-/** Quản lý vị trí camera: khung hình vừa khít, bay mượt và đổi phép chiếu. */
+/** Controls camera placement: exact framing, smooth flights and projection changes. */
 export class CameraRig {
   parallel = true;
-  /** Bán kính bao mọi thứ cần vẽ, dùng để đặt near/far sát mô hình. */
+  /** Radius enclosing everything drawable, used to keep near/far tight around the model. */
   sceneRadius = 60;
 
   #padding = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -33,7 +33,7 @@ export class CameraRig {
     this.animator = animator;
     this.invalidate = invalidate;
     camera.fov = CAMERA.parallelFov;
-    // Người dùng chạm vào mô hình khi camera đang bay → trả quyền điều khiển ngay.
+    // The user touched the model while the camera was flying: hand control back at once.
     controls.addEventListener('start', () => this.cancelFlight());
     controls.addEventListener('change', () => this.refreshProjection());
   }
@@ -74,7 +74,7 @@ export class CameraRig {
   }
 
   /**
-   * Tính khung hình ôm vừa khít tập điểm theo một hướng nhìn, trừ phần bị panel che.
+   * Computes a frame that tightly fits a set of points along a view direction, excluding covered areas.
    * @param {Vector3[]} points
    * @returns {View}
    */
@@ -124,8 +124,8 @@ export class CameraRig {
   }
 
   /**
-   * Bay tới một góc nhìn. `getGoal` được gọi lại mỗi khung hình nên đích vẫn đúng
-   * kể cả khi các chi tiết đang di chuyển (vừa phân rã vừa đổi góc nhìn).
+   * Flies to a view. `getGoal` is called again on every frame, so the destination stays correct
+   * even while parts are moving (exploding and changing the view at the same time).
    * @param {() => View} getGoal
    */
   flyTo(getGoal, { duration = CAMERA.flyMs } = {}) {
@@ -168,12 +168,12 @@ export class CameraRig {
     const { getGoal, tween } = this.#flight;
     tween.cancel();
     this.#flight = null;
-    // Giữ nguyên chỗ camera đang đứng nhưng hoàn tất phép chiếu và khoảng chừa cho panel.
+    // Stay where the camera is, but finish the projection change and the panel padding.
     const { fov, padding } = getGoal();
     this.applyView({ ...this.getView(), fov, padding });
   }
 
-  /** Dời và phóng khung hình hiện tại theo sự thay đổi của vật thể, giữ nguyên hướng nhìn. */
+  /** Shifts and scales the current frame along with the subject, keeping the view direction. */
   adjust({ shift, scale = 1 }) {
     const view = this.getView();
     if (shift) view.target.add(shift);
@@ -214,7 +214,7 @@ export class CameraRig {
     this.controls.maxDistance = CAMERA.maxHeight * factor;
   }
 
-  /** Xoá quán tính còn lại của lần xoay trước để camera không giật sau khi bay xong. */
+  /** Clears leftover inertia from the previous rotation so the camera doesn't jerk after a flight. */
   #flushDamping() {
     this.controls.enableDamping = false;
     this.controls.update();

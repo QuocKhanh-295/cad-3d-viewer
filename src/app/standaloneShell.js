@@ -3,7 +3,7 @@ import { h } from '../ui/dom.js';
 import { ViewerApp } from './viewerApp.js';
 
 /**
- * Khung chung của file HTML xuất ra: đọc dữ liệu nhúng trong trang rồi mở trình xem.
+ * Shared shell of the exported HTML file: reads the data embedded in the page, then starts the viewer.
  * @param {HTMLElement} root
  * @param {(project) => Promise<import('../loaders/modelLoaderAdapter.js').LoadedModel>} loadModel
  */
@@ -12,7 +12,7 @@ export async function startStandalone(root, loadModel) {
     const project = parseProjectJson(JSON.parse(document.getElementById('project-data').textContent));
     const app = new ViewerApp(root);
     app.setModel(await loadModel(project), project);
-    app.toaster.show('Bấm vào một chi tiết để xem thông tin. Kéo để xoay, cuộn để phóng to.');
+    app.toaster.show('Click a part to see its details. Drag to rotate, scroll to zoom.');
   } catch (error) {
     console.error(error);
     root.replaceChildren(h('p', { class: 'boot-error' }, describeStartError(error)));
@@ -21,6 +21,6 @@ export async function startStandalone(root, loadModel) {
 
 export function describeStartError(error) {
   return /WebGL/i.test(String(error?.message))
-    ? 'Trình duyệt không khởi tạo được đồ hoạ 3D (WebGL 2). Hãy bật tăng tốc phần cứng hoặc thử trình duyệt khác.'
-    : `Không mở được mô hình. ${error?.message ?? error}`;
+    ? 'This browser could not start 3D graphics (WebGL 2). Turn on hardware acceleration or try another browser.'
+    : `The model could not be opened. ${error?.message ?? error}`;
 }

@@ -5,11 +5,11 @@ import { MODEL_SIZE } from '../config.js';
 import { ModelLoadError } from '../loaders/modelLoaderAdapter.js';
 
 /**
- * Một chi tiết trong cụm. `node.position` chính là offset phân rã hiện tại,
- * nên di chuyển chi tiết không bao giờ đụng tới hình học hay ma trận gốc.
+ * One part of the assembly. `node.position` is the current explode offset,
+ * so moving a part never touches its geometry or original matrices.
  */
 export class Part {
-  /** Offset khi phân rã 100% (đơn vị scene). */
+  /** Offset at 100% explode (scene units). */
   explodeOffset = new Vector3();
 
   constructor({ id, index, sourceName, annotation, objects, authoredExplode }) {
@@ -31,7 +31,7 @@ export class Part {
     return this.objects.filter((object) => object.isMesh);
   }
 
-  /** 8 đỉnh hộp bao khi phân rã theo tỉ lệ `amount`. */
+  /** The 8 bounding-box corners at explode ratio `amount`. */
   corners(amount) {
     const { min, max } = this.restBox;
     const offset = this.explodeOffset;
@@ -51,7 +51,7 @@ export class Part {
   }
 }
 
-/** Cụm lắp đã chuẩn hoá: căn giữa gốc toạ độ, cạnh lớn nhất = MODEL_SIZE. */
+/** Normalized assembly: centered on the origin, longest side = MODEL_SIZE. */
 export class Assembly {
   group = new Group();
 
@@ -61,7 +61,7 @@ export class Assembly {
       .map((part) => ({ ...part, objects: part.objects.map(toStaticObject).filter(hasGeometry) }))
       .filter((part) => part.objects.length > 0);
     if (!sources.length) {
-      throw new ModelLoadError('File không chứa chi tiết 3D nào để hiển thị (chỉ có camera, đèn hoặc node rỗng).');
+      throw new ModelLoadError('This file contains no 3D parts to display (only cameras, lights or empty nodes).');
     }
 
     const bounds = new Box3();
@@ -69,10 +69,10 @@ export class Assembly {
     const size = bounds.getSize(new Vector3());
     const largest = Math.max(size.x, size.y, size.z);
     if (!Number.isFinite(largest) || largest <= 0) {
-      throw new ModelLoadError('Kích thước mô hình không hợp lệ (toạ độ rỗng hoặc bằng 0). Hãy kiểm tra lại file gốc.');
+      throw new ModelLoadError('The model has an invalid size (coordinates are empty or zero). Check the original file.');
     }
 
-    /** Hệ số từ đơn vị gốc của file sang đơn vị scene. */
+    /** Factor from the file's original units to scene units. */
     this.scale = MODEL_SIZE / largest;
     const normalize = new Matrix4()
       .makeScale(this.scale, this.scale, this.scale)
@@ -83,7 +83,7 @@ export class Assembly {
     this.parts = sources.map((source, index) => {
       for (const object of source.objects) {
         object.removeFromParent();
-        // Nướng vị trí vào ma trận cục bộ: giữ đúng cả phép co giãn không đều và đối xứng gương.
+        // Bake the placement into the local matrix, which preserves non-uniform scaling and mirroring.
         object.matrixAutoUpdate = false;
         object.matrix.multiplyMatrices(normalize, object.matrixWorld);
         object.matrixWorldNeedsUpdate = true;
@@ -102,7 +102,7 @@ export class Assembly {
     this.group.add(...this.parts.map((part) => part.node));
   }
 
-  /** Hộp bao toàn cụm ở mức phân rã `amount`. */
+  /** Bounding box of the whole assembly at explode ratio `amount`. */
   bounds(amount, target = new Box3()) {
     target.makeEmpty();
     const box = new Box3();
@@ -127,7 +127,7 @@ export class Assembly {
 
 const hasGeometry = (object) => (object.geometry?.attributes.position?.count ?? 0) > 0;
 
-/** Mở rộng hộp bao theo từng đỉnh, chính xác hơn hộp bao xoay khi chi tiết nằm nghiêng. */
+/** Expands the box vertex by vertex, which is tighter than a rotated bounding box for tilted parts. */
 function expandByObject(bounds, object) {
   if (object.isInstancedMesh) {
     object.computeBoundingBox();
@@ -141,7 +141,7 @@ function expandByObject(bounds, object) {
   }
 }
 
-/** Mesh có khung xương được "đóng băng" ở tư thế hiện tại để có thể tách rời như chi tiết cứng. */
+/** Skinned meshes are frozen in their current pose so they can be separated like rigid parts. */
 function toStaticObject(object) {
   if (!object.isSkinnedMesh) return object;
   const source = object.geometry;
@@ -162,10 +162,10 @@ function toStaticObject(object) {
   return mesh;
 }
 
-/** Đặt tên cho chi tiết khuyết tên và đánh số các tên trùng nhau: "Bulong (2)". */
+/** Names unnamed parts and numbers duplicates: "Bolt (2)". */
 function uniqueNames(names) {
   const total = new Map();
-  const base = names.map((name, index) => name.trim() || `Chi tiết ${index + 1}`);
+  const base = names.map((name, index) => name.trim() || `Part ${index + 1}`);
   base.forEach((name) => total.set(name, (total.get(name) ?? 0) + 1));
   const used = new Map();
   return base.map((name) => {

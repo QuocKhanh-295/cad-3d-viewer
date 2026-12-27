@@ -2,11 +2,11 @@ import { init, parse } from 'es-module-lexer';
 import { toBase64 } from '../core/bytes.js';
 
 /**
- * Gom một cây ES Modules thành import map chứa toàn `data:` URL, chạy được từ file://
- * mà không cần mạng. Mỗi module giữ nguyên là một module (không ghép mã) nên phạm vi biến,
- * thứ tự nạp và import vòng đều đúng như bản gốc.
+ * Collects an ES module tree into an import map made only of `data:` URLs, so it runs from file://
+ * without a network. Every module stays a separate module (no code is merged), which keeps scoping,
+ * evaluation order and circular imports exactly as in the original.
  *
- * Giới hạn có chủ đích: phần chỉ-xem không được dùng `import()` động hay `import.meta`.
+ * Deliberate limitation: view-only code must not use dynamic `import()` or `import.meta`.
  */
 export async function inlineModules(entryUrl) {
   await init;
@@ -22,7 +22,7 @@ export async function inlineModules(entryUrl) {
     const [imports] = parse(source, url);
     const links = imports.map((item) => {
       if (item.type !== 'static' && item.type !== 'reexport-star') {
-        throw new Error(`Module ${url} dùng cú pháp "${item.type}", không thể nhúng vào file độc lập.`);
+        throw new Error(`Module ${url} uses "${item.type}" syntax, which cannot be embedded in a standalone file.`);
       }
       return { start: item.start, end: item.end, url: resolveSpecifier(item.specifier, url) };
     });
@@ -46,13 +46,13 @@ export async function inlineModules(entryUrl) {
   return { entry: modules.get(entryUrl).key, imports };
 }
 
-/** Phân giải như trình duyệt: đường dẫn tương đối tính từ module cha, rồi mới tra import map của trang. */
+/** Resolves like the browser: relative paths against the parent module first, then the page's import map. */
 function resolveSpecifier(specifier, base) {
   const isPath = /^(\.{0,2}\/|[a-z]+:)/i.test(specifier);
   return import.meta.resolve(isPath ? new URL(specifier, base).href : specifier);
 }
 
-/** Tải CSS và nhúng mọi `url(...)` (font chữ) thành data URL. */
+/** Fetches a stylesheet and embeds every `url(...)` (fonts) as a data URL. */
 export async function inlineStylesheet(cssUrl) {
   const css = await fetchText(cssUrl);
   const urls = [...new Set([...css.matchAll(/url\((['"]?)(?!data:)([^'")]+)\1\)/g)].map((match) => match[2]))];
@@ -69,9 +69,9 @@ async function fetchOk(url) {
   try {
     response = await fetch(url);
   } catch {
-    throw new Error('Không tải được thư viện để đóng gói. Lúc xuất file cần có mạng; file xuất ra thì không cần.');
+    throw new Error('The libraries to embed could not be downloaded. Exporting needs an internet connection; the exported file does not.');
   }
-  if (!response.ok) throw new Error(`Không tải được ${url} (mã ${response.status}).`);
+  if (!response.ok) throw new Error(`Could not download ${url} (status ${response.status}).`);
   return response;
 }
 

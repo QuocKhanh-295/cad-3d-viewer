@@ -4,8 +4,8 @@ import { listExporters } from '../../exporters/exporterRegistry.js';
 import { h } from '../dom.js';
 
 /**
- * Hộp thoại lưu và xuất. Danh sách lựa chọn lấy từ exporterRegistry, nên thêm định dạng mới
- * (bản vẽ hình chiếu, PDF…) không phải sửa giao diện này.
+ * Save and export dialog. The options come from exporterRegistry, so adding a format
+ * (projection drawings, PDF…) needs no change here.
  */
 export class ExportDialog {
   /** @param {(exporter, options) => Promise<void>} onRun */
@@ -18,9 +18,9 @@ export class ExportDialog {
 
   open(context) {
     this.element.replaceChildren(
-      h('h2', { id: 'export-title' }, 'Lưu và xuất'),
+      h('h2', { id: 'export-title' }, 'Save & export'),
       ...listExporters().map((exporter) => this.#option(exporter, context)),
-      h('footer', {}, h('button', { type: 'button', class: 'button', onclick: () => this.element.close() }, 'Đóng')),
+      h('footer', {}, h('button', { type: 'button', class: 'button', onclick: () => this.element.close() }, 'Close')),
     );
     this.element.showModal();
   }
@@ -33,9 +33,9 @@ export class ExportDialog {
       const level = !exporter.warnSize ? 'ok' : bytes > LIMITS.exportDangerBytes ? 'danger' : bytes > LIMITS.exportWarnBytes ? 'warn' : 'ok';
       size.dataset.level = level;
       size.textContent = {
-        ok: `Dung lượng khoảng ${formatBytes(bytes)}.`,
-        warn: `Dung lượng khoảng ${formatBytes(bytes)}, vượt mức đính kèm 25 MB của Gmail. Hãy gửi qua Google Drive hoặc giảm lưới mô hình trước khi xuất.`,
-        danger: `Dung lượng khoảng ${formatBytes(bytes)}. Máy yếu có thể mở rất chậm hoặc hết bộ nhớ. Nên giảm lưới (decimate) và nén texture rồi nạp lại.`,
+        ok: `About ${formatBytes(bytes)}.`,
+        warn: `About ${formatBytes(bytes)}, above Gmail's 25 MB attachment limit. Share it through a cloud drive, or reduce the model's mesh before exporting.`,
+        danger: `About ${formatBytes(bytes)}. Slower computers may take long to open it or run out of memory. Decimate the mesh and compress the textures, then load it again.`,
       }[level];
     };
     refreshSize();
@@ -43,7 +43,7 @@ export class ExportDialog {
     const button = h('button', { type: 'button', class: `button${exporter.primary ? ' is-primary' : ''}` }, exporter.action);
     button.addEventListener('click', async () => {
       button.disabled = true;
-      button.textContent = 'Đang tạo file…';
+      button.textContent = 'Creating file…';
       try {
         await this.onRun(exporter, options);
         this.element.close();

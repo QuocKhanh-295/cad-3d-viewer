@@ -1,9 +1,9 @@
-/** Tiện ích nhị phân dùng chung cho nạp file, lưu dự án và xuất HTML. */
+/** Binary helpers shared by file loading, project saving and HTML export. */
 
-/** Mã hoá base64 theo khối để không tạo chuỗi trung gian quá lớn. @returns {string[]} */
+/** Encodes base64 in chunks to avoid one huge intermediate string. @returns {string[]} */
 export function toBase64Chunks(bytes) {
   const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  const chunkSize = 3 * 8192; // bội số của 3 → các khối nối lại vẫn là base64 hợp lệ
+  const chunkSize = 3 * 8192; // a multiple of 3, so joined chunks are still valid base64
   const chunks = [];
   for (let i = 0; i < view.length; i += chunkSize) {
     chunks.push(btoa(String.fromCharCode.apply(null, view.subarray(i, i + chunkSize))));
@@ -28,8 +28,8 @@ export function fromBase64(text) {
 }
 
 /**
- * Dấu vân tay FNV-1a 32 bit để nhận ra "đúng file mô hình cũ".
- * Không dùng crypto.subtle vì API đó bị tắt khi mở qua http://địa-chỉ-LAN.
+ * 32-bit FNV-1a fingerprint used to recognize "the same model file as before".
+ * crypto.subtle is not used because it is disabled on http://LAN-address pages.
  */
 export function fingerprint(buffer) {
   const bytes = new Uint8Array(buffer);
@@ -42,5 +42,5 @@ export function fingerprint(buffer) {
 
 export function formatBytes(bytes) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / 1024 / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} MB`;
+  return `${(bytes / 1024 / 1024).toLocaleString('en-US', { maximumFractionDigits: 1 })} MB`;
 }
